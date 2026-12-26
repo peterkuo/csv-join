@@ -8,7 +8,9 @@ import { offlineHTML } from './offline.mjs';
 import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
-const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const require = createRequire(import.meta.url);
+const { messages, detectLanguage } = require('../locales.js');
+const CsvJoinCore = require('../join-core.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -40,7 +42,7 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = html.replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=[^"&]+&amp;lang=en"/);
+  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=csv-join&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'),/@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline.html" download=/);
 });
@@ -145,8 +147,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
   for (const busy of [false,true]) {
     let checks = 0, reloads = 0;
     const hint = {dataset:{text:"browserUpdates"}};
-    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}},
-      trash:{disabled:!busy}, undo:{disabled:true}};
+    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}}};
     const document = {documentElement:{lang:'en'}, visibilityState:'visible',
       getElementById:id => elements[id], querySelector:q => q==='[data-text="browserUpdates"]' ? hint : q==='dialog' ? {open:true} : null};
     const active = {postMessage(message,[port]) {
@@ -155,7 +156,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasUserData:() => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -175,13 +176,10 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
   assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  validateDirectoryNames(names, 'csv-join');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -344,4 +342,110 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+// Product-specific tests for CsvJoinCore
+test('CSV/TSV parser handles BOM, quotes, escaped quotes, embedded newlines and delimiters', () => {
+  const csv = '\uFEFFid,note,amount\r\n"1","Hello, ""world""\nline2",100\r\n2,"Plain",200\r\n\r\n';
+  const parsed = CsvJoinCore.parseDelimited(csv, 'auto');
+  assert.equal(parsed.delimiter, ',');
+  assert.equal(parsed.rows.length, 3);
+  assert.deepEqual(parsed.rows[0], ['id', 'note', 'amount']);
+  assert.deepEqual(parsed.rows[1], ['1', 'Hello, "world"\nline2', '100']);
+
+  const tsv = 'id\tname\tcity\nM1\t王小明\t台北\nM2\t林怡君\t台中';
+  const pTsv = CsvJoinCore.parseDelimited(tsv, 'auto');
+  assert.equal(pTsv.delimiter, '\t');
+  assert.equal(pTsv.rows.length, 3);
+  assert.equal(pTsv.rows[1][1], '王小明');
+
+  const semi = 'sku;name;price\nA1;Tea, Green;12\nA2;Tea, Black;15';
+  const pSemi = CsvJoinCore.parseDelimited(semi, 'auto');
+  assert.equal(pSemi.delimiter, ';');
+  assert.equal(pSemi.rows[1][1], 'Tea, Green');
+});
+
+test('joinTables supports Left, Inner, Right, Diff modes, case/trim options and empty keys', () => {
+  const s = CsvJoinCore.SAMPLE_DATA.en;
+  const left = CsvJoinCore.tableFromParsed(CsvJoinCore.parseDelimited(s.left, 'auto').rows, true);
+  const right = CsvJoinCore.tableFromParsed(CsvJoinCore.parseDelimited(s.right, 'auto').rows, true);
+  const guess = CsvJoinCore.guessKeyPair(left.headers, right.headers);
+  assert.equal(guess.leftKeyIdx, 1);
+  assert.equal(guess.rightKeyIdx, 0);
+
+  const leftJoin = CsvJoinCore.joinTables(left, right, {
+    ...guess, mode: 'left', ignoreCase: true, trim: true
+  });
+  assert.equal(leftJoin.stats.resultRows, 8);
+  assert.equal(leftJoin.stats.matchedRows, 6);
+  assert.equal(leftJoin.stats.leftOnlyRows, 2); // M-999 + blank key
+  assert.equal(leftJoin.stats.rightOnlyRows, 1); // M-200
+  assert.equal(leftJoin.stats.emptyLeftKeys, 1);
+
+  const strictCase = CsvJoinCore.joinTables(left, right, {
+    ...guess, mode: 'inner', ignoreCase: false, trim: false
+  });
+  assert.equal(strictCase.stats.matchedRows, 4); // m-104 and " m-102 " fail exact match
+
+  const rightJoin = CsvJoinCore.joinTables(left, right, {
+    ...guess, mode: 'right', ignoreCase: true, trim: true
+  });
+  assert.equal(rightJoin.stats.resultRows, 7); // 6 matched + M-200
+
+  const diffAll = CsvJoinCore.joinTables(left, right, {
+    ...guess, mode: 'diff', diffFilter: 'all', ignoreCase: true, trim: true
+  });
+  assert.equal(diffAll.stats.resultRows, 3); // M-999, blank key, M-200
+
+  const diffLeft = CsvJoinCore.joinTables(left, right, {
+    ...guess, mode: 'diff', diffFilter: 'left', ignoreCase: true, trim: true
+  });
+  assert.equal(diffLeft.stats.resultRows, 2);
+
+  const diffRight = CsvJoinCore.joinTables(left, right, {
+    ...guess, mode: 'diff', diffFilter: 'right', ignoreCase: true, trim: true
+  });
+  assert.equal(diffRight.stats.resultRows, 1);
+  assert.equal(diffRight.rows[0][1], 'M-200'); // key coalesced cleanly
+});
+
+test('SQL all matches vs VLOOKUP first match and column name collision suffix', () => {
+  const left = CsvJoinCore.tableFromParsed([
+    ['id', 'note'],
+    ['A1', 'order1'],
+    ['A2', 'order2']
+  ], true);
+  const right = CsvJoinCore.tableFromParsed([
+    ['id', 'note', 'tier'],
+    ['A1', 'first', 'Gold'],
+    ['A1', 'second', 'VIP'],
+    ['A2', 'solo', 'Silver']
+  ], true);
+
+  const sqlAll = CsvJoinCore.joinTables(left, right, {
+    leftKeyIdx: 0, rightKeyIdx: 0, mode: 'left', matchRule: 'all', rightSuffix: ' (B)'
+  });
+  assert.equal(sqlAll.rows.length, 3);
+  assert.deepEqual(sqlAll.columns.map(c => c.label), ['id', 'note', 'note (B)', 'tier']);
+  assert.equal(sqlAll.stats.dupRightKeys, 1);
+
+  const vlookupFirst = CsvJoinCore.joinTables(left, right, {
+    leftKeyIdx: 0, rightKeyIdx: 0, mode: 'left', matchRule: 'first', rightSuffix: ' (B)'
+  });
+  assert.equal(vlookupFirst.rows.length, 2);
+  assert.equal(vlookupFirst.rows[0][2], 'first');
+});
+
+test('UTF-8 BOM CSV export quotes RFC 4180 fields cleanly and TSV flattens tabs/newlines', () => {
+  const out = CsvJoinCore.formatDelimited(['id', 'memo'], [['1', '台北, "茶"\n好喝']], { bom: true });
+  assert.ok(out.startsWith('\uFEFF'));
+  assert.equal(out, '\uFEFFid,memo\r\n1,"台北, ""茶""\n好喝"');
+
+  const tsv = CsvJoinCore.formatTsv(['id', 'memo'], [['1', 'a\tb\nc']]);
+  assert.equal(tsv, 'id\tmemo\r\n1\ta b c');
+
+  const bytes = new Uint8Array([0xEF, 0xBB, 0xBF, ...Buffer.from('a,b\n1,2')]);
+  const decoded = CsvJoinCore.decodeCsvBytes(bytes);
+  assert.equal(decoded.encoding, 'UTF-8 BOM');
+  assert.equal(decoded.text, 'a,b\n1,2');
 });

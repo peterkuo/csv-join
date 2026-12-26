@@ -1,41 +1,53 @@
 # csv-join 接手紀錄
 
+## 目前狀態（2026-12-26）
+
+- **版本**：`v001 · Beta`（`version.js` 為嚴格三位數 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta · by TaiOne`）。
+- **交付狀態**：**已完成本機交付與驗收，待 GH 發布員統一建倉發布**。
+- **嚴守 GH 單線解耦**：本對話未執行 `gh repo create`、`git push`、啟用 Pages 或投遞 `directory-queue`，待常駐窗口「GH 發布員」接手單線排隊發布。
+- **專案分類**：通用型工具（無 `data-region` 硬地區標記）。
+
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- 查核日期：2026-12-26。已讀 `C:\projects\webApp\AGENTS.md`、`webapp-kit/AGENTS.md`、`START.md`、`publishing.md`、`languages.md` 與 `docs/TASTE.md`。
+- 裝置定位：全裝置響應式（電腦雙欄並排編輯最佳，手機單欄流暢操作、主要控件達觸控高度且表格容器獨立水平捲動）。
+- 分享二分（R053）：純個人資料處理工具，複製工具連結按鈕（`#btnShareTool`）收進「？」說明頁頂端，主頁零分享干擾且不夾帶任何表格資料。
+- 許願箱入口：「？」說明頁底部保留 `#feedback`，指向 `https://peterkuo.github.io/webApps/feedback/?app=csv-join&v=v001&lang=...`，並於 `tools/verify.mjs` 精確放行該前綴。
+- Beta 語系範圍：`en` 與 `zh-TW` 完整原生介面；其餘 16 語系保留範本通用字串並以英文安全回退工具新字串。轉正移除 `Beta` 前須補齊全 18 語介面並通過 5 角色黑盒假人驗貨（Persona QA）。
+- 公開清單 18 語名稱：`tools/directory-names.json` 已填齊全部 18 語簡短在地名稱並通過 `validateDirectoryNames`。
 
-## 預覽編號
+## 檔案分工、資料保存、版本與快取機制
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `join-core.js`：純邏輯 CSV/TSV 解析、編碼解碼（UTF-8 BOM / UTF-16 LE / UTF-16 BE / Big5 等）、自動分隔符偵測、Hash Join（Left / Inner / Right / Diff、SQL 全匹配 vs VLOOKUP 首筆、大小寫與空白正規化、空白鍵不誤配）、RFC 4180 + UTF-8 BOM CSV 輸出、TSV 複製序列化與中英範例資料。
+- `index.html` / `style.css` / `app.js`：實體工具美學雙表工作台、Venn 示意 SVG 切換鈕、統計 KPI 帶與比例條、重複鍵／空白鍵提示膠囊、欄位勾選器、即時搜尋、200 列分頁預覽、拖放匯入、全部清空＋一鍵復原、`offline.html` 離線單檔完整內嵌。
+- `sw.js`：獨立 `browser` / `manual` 快取並已納入 `./join-core.js` 與全部靜態資源。
+- `site.js`：`canApplyUpdate()` 檢查 `!hasUserData()`，確保安裝版不會在載入表格時重載清空資料；GoatCounter 僅限正式站 `/csv-join/`。
+- `localStorage`：僅儲存 `csv-join.language` 與 `csv-join.prefs`（含 `try/catch` 與損毀 JSON 容錯）；表格內容嚴格只留分頁記憶體。
+- `icons/app-180.png`、`app-192.png`、`app-512.png`：由 `tools/icons.mjs` 產生之原創雙表交集圖示（取代範本加號圖示）。
 
-## 歷史版本
+## 本機預覽、測試、建置與發布指令
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+node ../webapp-kit/tools/stability-lint.mjs csv-join
+node ../webapp-kit/tools/stability-smoke.mjs csv-join
+```
 
-## 正式站瀏覽統計
+## GitHub 目標規格（待 GH 發布員執行）
 
-- 使用 taione 的 GoatCounter，限定正式站 /csv-join/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- 儲存庫：`peterkuo/csv-join`（Public，分支 `main`，Pages 來源 `main` 根目錄）
+- 正式網址：`https://peterkuo.github.io/csv-join/`
+- 英文 About：`Merge and compare two CSV or TSV tables locally in your browser — no VLOOKUP formulas, zero uploads, Excel-ready UTF-8 BOM export.`
+- 公開清單：`webApps` 同步收錄時標記低調 `Beta` 標籤，不加 `data-region`。
 
-## 共用測試清單
+## 驗收結果與待辦
 
-依 webapp-kit 的 publishing.md 把 csv-join 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- `node tools/prepare-preview.mjs`：PASS（`Preview v001`，`offline.html` 已同步重建）。
+- `node --test tools/verify.mjs`：PASS（23/23 全數通過，0 fail、0 skip，含 18 語系 `tools/directory-names.json`、離線單檔、`#feedback` 白名單、SW 預快取、GoatCounter 隔離、歷史封存檢核與 `CsvJoinCore` 核心單元測試）。
+- `node ../webapp-kit/tools/stability-lint.mjs csv-join`：PASS（`0 error(s), 0 warn(s)`）。
+- `node ../webapp-kit/tools/stability-smoke.mjs csv-join`：PASS（`5/5 gates`：clean-load、corrupt-storage、3 viewports overflow、offline-mode、rapid-clicks，經 `concurrency-gate` 執行）。
+- 無頭瀏覽器 E2E 補充驗證（經 `concurrency-gate`）：PASS（9/9 通過，0 console/page errors；驗證範例載入、大小寫與空白切換、Left/Inner/Right/Diff＋子篩選、狀態欄、搜尋篩選、全部清空＋Undo、`#feedback` 與 `#btnShareTool`、繁中／`ar` RTL／`de` 零溢位、手機 `390x844` 22 個可見控件 Hit-Test 與觸控尺寸、以及 `file://` 實開 `offline.html` 運作正常），並已完成桌面與手機視覺截圖檢視與微調。
+- 實機待測項目：iPhone / iPad Safari 主畫面安裝與安全區頂部間距、Android Chrome 檔案選擇與下載、Windows Excel 實際雙擊開啟匯出之 UTF-8 BOM CSV。
+- 下一步：由 GH 發布員單線建倉推送並啟用 Pages → 投遞 `directory-queue` 同步公開清單；後續轉正前補齊全 18 語工具字串並執行 Persona QA。

@@ -1,8 +1,8 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Do not reload an installed app while user tables are loaded in memory.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof hasUserData === 'function' ? !hasUserData() : true;
 }
 
 const installedMode = navigator.standalone === true ||

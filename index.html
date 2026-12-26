@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="csv-join — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f4f3ef">
+  <meta name="description" content="CSV Table Join — merge and compare two CSV or TSV tables locally in your browser. No VLOOKUP formulas, zero upload, Excel-ready UTF-8 BOM export.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="csv-join">
-  <meta property="og:description" content="csv-join — a simple offline counter for phones, tablets and desktops.">
-  <title>csv-join</title>
+  <meta property="og:title" content="CSV Table Join">
+  <meta property="og:description" content="Merge and compare two CSV or TSV tables locally in your browser. No VLOOKUP formulas, zero upload, Excel-ready UTF-8 BOM export.">
+  <title>CSV Table Join</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./join-core.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,25 +25,349 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">csv-join</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4.5" width="11.5" height="13" rx="2.5" fill="#e8f0f7" stroke="#2f5e8a" stroke-width="1.6"/>
+          <rect x="10" y="6.5" width="11.5" height="13" rx="2.5" fill="#f7ecdf" fill-opacity=".86" stroke="#8a5b2c" stroke-width="1.6"/>
+          <rect x="10" y="6.5" width="4" height="11" rx="1" fill="#2d5a4b" fill-opacity=".35"/>
+        </svg>
+        <div class="brand-text">
+          <strong data-text="appTitle">CSV Table Join</strong>
+          <small class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> · by TaiOne</small>
+        </div>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="intro-bar" aria-label="Quick actions">
+      <p class="tagline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <span data-text="tagline">No VLOOKUP formulas · 100% local · Zero upload</span>
+      </p>
+      <div class="quick-actions">
+        <button id="btnSample" type="button" class="btn btn-quiet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M3 10h18M9 4v16"/>
+          </svg>
+          <span data-text="loadSample">Try sample</span>
+        </button>
+        <button id="btnSwap" type="button" class="btn btn-quiet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+          </svg>
+          <span data-text="swapTables">Swap A ↔ B</span>
+        </button>
+        <button id="btnUndo" type="button" class="btn btn-quiet btn-undo" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10h10a5 5 0 0 1 0 10h-3"/>
+            <path d="M7 6L3 10l4 4"/>
+          </svg>
+          <span data-text="undo">Undo</span>
+        </button>
+        <button id="btnClear" type="button" class="btn btn-ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+          </svg>
+          <span data-text="clearAll">Clear all</span>
+        </button>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <section class="inputs-grid" aria-label="Source tables">
+      <!-- Left Table (A) -->
+      <article class="card table-card card-left" id="leftCard">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="badge badge-left" aria-hidden="true">A</span>
+            <div class="card-title-meta">
+              <h2 class="card-title" data-text="leftTable">Table A (Primary)</h2>
+              <span class="card-status num" id="leftMeta" data-text="emptyTable">No data loaded</span>
+            </div>
+          </div>
+          <div class="card-head-actions">
+            <input id="leftFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden>
+            <button id="leftPick" type="button" class="btn btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0-12L7 8m5-5l5 5"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+              <span data-text="pickFile">Open file</span>
+            </button>
+            <button id="leftToggle" type="button" class="btn btn-sm btn-ghost" aria-expanded="true" aria-controls="leftBody" data-text="collapse">Collapse</button>
+          </div>
+        </div>
+        <div class="card-body" id="leftBody">
+          <div class="drop-wrap" id="leftDrop">
+            <textarea id="leftInput" rows="5" spellcheck="false" autocomplete="off" aria-label="Table A CSV or TSV" placeholder="Paste CSV / TSV data or drop a file here…"></textarea>
+            <div class="drop-overlay" aria-hidden="true" data-text="dropHint">Drop CSV / TSV file</div>
+          </div>
+          <div class="card-subrow">
+            <label class="inline-field">
+              <span class="sr-only" data-text="delimiterAuto">Delimiter</span>
+              <select id="leftDelim" aria-label="Table A delimiter">
+                <option value="auto" data-text="delimiterAuto">Auto</option>
+                <option value="," data-text="delimiterComma">Comma (,)</option>
+                <option value="&#9;" data-text="delimiterTab">Tab (TSV)</option>
+                <option value=";" data-text="delimiterSemi">Semicolon (;)</option>
+              </select>
+            </label>
+            <label class="check-label">
+              <input id="leftHeader" type="checkbox" checked>
+              <span data-text="hasHeader">First row is header</span>
+            </label>
+            <span class="enc-pill" id="leftEnc" hidden></span>
+          </div>
+        </div>
+        <div class="key-bar key-bar-left">
+          <label for="leftKey" data-text="matchKeyA">Key column A</label>
+          <select id="leftKey"></select>
+        </div>
+      </article>
+
+      <!-- Right Table (B) -->
+      <article class="card table-card card-right" id="rightCard">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="badge badge-right" aria-hidden="true">B</span>
+            <div class="card-title-meta">
+              <h2 class="card-title" data-text="rightTable">Table B (Lookup)</h2>
+              <span class="card-status num" id="rightMeta" data-text="emptyTable">No data loaded</span>
+            </div>
+          </div>
+          <div class="card-head-actions">
+            <input id="rightFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden>
+            <button id="rightPick" type="button" class="btn btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0-12L7 8m5-5l5 5"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+              <span data-text="pickFile">Open file</span>
+            </button>
+            <button id="rightToggle" type="button" class="btn btn-sm btn-ghost" aria-expanded="true" aria-controls="rightBody" data-text="collapse">Collapse</button>
+          </div>
+        </div>
+        <div class="card-body" id="rightBody">
+          <div class="drop-wrap" id="rightDrop">
+            <textarea id="rightInput" rows="5" spellcheck="false" autocomplete="off" aria-label="Table B CSV or TSV" placeholder="Paste CSV / TSV data or drop a file here…"></textarea>
+            <div class="drop-overlay" aria-hidden="true" data-text="dropHint">Drop CSV / TSV file</div>
+          </div>
+          <div class="card-subrow">
+            <label class="inline-field">
+              <select id="rightDelim" aria-label="Table B delimiter">
+                <option value="auto" data-text="delimiterAuto">Auto</option>
+                <option value="," data-text="delimiterComma">Comma (,)</option>
+                <option value="&#9;" data-text="delimiterTab">Tab (TSV)</option>
+                <option value=";" data-text="delimiterSemi">Semicolon (;)</option>
+              </select>
+            </label>
+            <label class="check-label">
+              <input id="rightHeader" type="checkbox" checked>
+              <span data-text="hasHeader">First row is header</span>
+            </label>
+            <span class="enc-pill" id="rightEnc" hidden></span>
+          </div>
+        </div>
+        <div class="key-bar key-bar-right">
+          <label for="rightKey" data-text="matchKeyB">Key column B</label>
+          <select id="rightKey"></select>
+        </div>
+      </article>
+    </section>
+
+    <section class="card control-bar" aria-label="Join configuration">
+      <div class="mode-group" role="group" aria-label="Join mode">
+        <button id="modeLeft" type="button" class="mode-btn is-active" data-mode="left" aria-pressed="true">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <circle cx="10.5" cy="9" r="6.5" class="v-left"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-right"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeLeft">Left Join</span>
+        </button>
+        <button id="modeInner" type="button" class="mode-btn" data-mode="inner" aria-pressed="false">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M14 3.5a6.5 6.5 0 0 0 0 11a6.5 6.5 0 0 0 0-11z" class="v-overlap"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeInner">Inner Join</span>
+        </button>
+        <button id="modeRight" type="button" class="mode-btn" data-mode="right" aria-pressed="false">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <circle cx="10.5" cy="9" r="6.5" class="v-none"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-right-on"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeRight">Right Join</span>
+        </button>
+        <button id="modeDiff" type="button" class="mode-btn" data-mode="diff" aria-pressed="false">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M14 3.5a6.5 6.5 0 1 0 0 11a6.5 6.5 0 0 1 0-11z" class="v-diff"/>
+            <path d="M14 3.5a6.5 6.5 0 1 1 0 11a6.5 6.5 0 0 0 0-11z" class="v-diff"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeDiff">Unmatched</span>
+        </button>
+      </div>
+
+      <div class="diff-pills" id="diffPills" hidden>
+        <button id="diffAll" type="button" class="pill-btn is-active" data-diff="all" aria-pressed="true" data-text="diffAll">All unmatched</button>
+        <button id="diffLeft" type="button" class="pill-btn" data-diff="left" aria-pressed="false" data-text="diffLeft">A only</button>
+        <button id="diffRight" type="button" class="pill-btn" data-diff="right" aria-pressed="false" data-text="diffRight">B only</button>
+      </div>
+
+      <div class="options-row">
+        <label class="check-label">
+          <input id="optIgnoreCase" type="checkbox" checked>
+          <span data-text="ignoreCase">Ignore case</span>
+        </label>
+        <label class="check-label">
+          <input id="optTrim" type="checkbox" checked>
+          <span data-text="trimSpace">Trim spaces</span>
+        </label>
+        <label class="check-label">
+          <input id="optStatus" type="checkbox">
+          <span data-text="includeStatus">Add match column</span>
+        </label>
+        <label class="select-field">
+          <span data-text="matchRule">Duplicate keys</span>
+          <select id="optRule">
+            <option value="all" data-text="ruleAll">All matches (SQL)</option>
+            <option value="first" data-text="ruleFirst">First match (VLOOKUP)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="stats-strip" id="statsStrip" aria-label="Match statistics">
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statResult">Result rows</span>
+        <strong class="stat-val num" id="statResult">0</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statMatched">Matched</span>
+        <strong class="stat-val num is-matched" id="statMatched">0</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statLeftOnly">A only</span>
+        <strong class="stat-val num is-left" id="statLeftOnly">0</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statRightOnly">B only</span>
+        <strong class="stat-val num is-right" id="statRightOnly">0</strong>
+      </div>
+      <div class="stat-cell stat-rate-cell">
+        <div class="rate-top">
+          <span class="stat-label" data-text="statMatchRate">Match rate</span>
+          <strong class="stat-val num" id="statRate">0.0%</strong>
+        </div>
+        <div class="ratio-bar" aria-hidden="true">
+          <span class="ratio-matched" id="barMatched"></span>
+          <span class="ratio-left" id="barLeft"></span>
+          <span class="ratio-right" id="barRight"></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="notices" id="notices" hidden></div>
+
+    <section class="card result-card" aria-label="Joined preview">
+      <div class="result-toolbar">
+        <div class="result-title-group">
+          <h2 class="card-title" data-text="previewTitle">Joined preview</h2>
+          <span class="card-status num" id="showingLabel"></span>
+        </div>
+        <div class="result-actions">
+          <input id="searchInput" type="search" class="search-input" placeholder="Filter result rows…" aria-label="Filter result rows">
+          <details class="col-picker" id="colPicker">
+            <summary id="colPickerSummary" class="btn btn-sm">Columns (0/0)</summary>
+            <div class="col-menu">
+              <div class="col-menu-top">
+                <button id="colAll" type="button" class="btn btn-sm btn-ghost" data-text="colAll">All</button>
+                <button id="colNone" type="button" class="btn btn-sm btn-ghost" data-text="colNone">None</button>
+              </div>
+              <div id="colList" class="col-list"></div>
+            </div>
+          </details>
+          <button id="btnCopy" type="button" class="btn btn-sm" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span data-text="copyTsv">Copy TSV</span>
+          </button>
+          <button id="btnExport" type="button" class="btn btn-primary" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0l-5-5m5 5l5-5"/>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span data-text="exportCsv">Export CSV (Excel)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-scroll" id="tableWrap">
+        <div class="empty-state" id="emptyState">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="10" height="12" rx="2"/>
+            <rect x="11" y="7" width="10" height="12" rx="2"/>
+          </svg>
+          <p id="emptyMessage" data-text="emptyPreviewPrompt">Load or paste Table A and Table B above, or click “Try sample” to preview a merge.</p>
+          <button id="btnEmptySample" type="button" class="btn btn-sm" data-text="loadSample">Try sample</button>
+        </div>
+        <table id="resultTable" hidden>
+          <thead id="resultHead"></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager" id="pager" hidden>
+        <span class="num" id="pagerInfo"></span>
+        <div class="pager-actions">
+          <button id="btnMore" type="button" class="btn btn-sm" data-text="showMore">Show next 200</button>
+          <button id="btnAll" type="button" class="btn btn-sm btn-ghost" data-text="showAllRows">Show all</button>
+        </div>
+      </div>
+    </section>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <div class="share-box">
+      <button id="btnShareTool" type="button" class="btn btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span data-text="shareTool">Copy tool link</span>
+      </button>
+    </div>
+    <p data-text="helpIntro"></p>
+    <h3 data-text="helpStepsTitle">Quick steps</h3>
+    <ol class="help-steps">
+      <li data-text="helpStep1"></li>
+      <li data-text="helpStep2"></li>
+      <li data-text="helpStep3"></li>
+    </ol>
+    <h3 data-text="helpPrivacyTitle">Zero-upload privacy</h3>
+    <p data-text="helpPrivacyBody"></p>
+    <h3 data-text="helpVlookupTitle">VLOOKUP vs SQL Join</h3>
+    <p data-text="helpVlookupBody"></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
