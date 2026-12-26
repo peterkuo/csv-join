@@ -51,3 +51,11 @@ node ../webapp-kit/tools/stability-smoke.mjs csv-join
 - 無頭瀏覽器 E2E 補充驗證（經 `concurrency-gate`）：PASS（9/9 通過，0 console/page errors；驗證範例載入、大小寫與空白切換、Left/Inner/Right/Diff＋子篩選、狀態欄、搜尋篩選、全部清空＋Undo、`#feedback` 與 `#btnShareTool`、繁中／`ar` RTL／`de` 零溢位、手機 `390x844` 22 個可見控件 Hit-Test 與觸控尺寸、以及 `file://` 實開 `offline.html` 運作正常），並已完成桌面與手機視覺截圖檢視與微調。
 - 實機待測項目：iPhone / iPad Safari 主畫面安裝與安全區頂部間距、Android Chrome 檔案選擇與下載、Windows Excel 實際雙擊開啟匯出之 UTF-8 BOM CSV。
 - 下一步：由 GH 發布員單線建倉推送並啟用 Pages → 投遞 `directory-queue` 同步公開清單；後續轉正前補齊全 18 語工具字串並執行 Persona QA。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T16:44:21.703Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/csv-join（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/csv-join/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs csv-join --sync --queue` 投遞至 `webApps` 待合批收錄。
