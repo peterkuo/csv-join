@@ -1,0 +1,3610 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f3ef">
+  <meta name="description" content="CSV Table Join — merge and compare two CSV or TSV tables locally in your browser. No VLOOKUP formulas, zero upload, Excel-ready UTF-8 BOM export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CSV Table Join">
+  <meta property="og:description" content="Merge and compare two CSV or TSV tables locally in your browser. No VLOOKUP formulas, zero upload, Excel-ready UTF-8 BOM export.">
+  <title>CSV Table Join</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f3ef;
+  --surface: #fffef9;
+  --surface-muted: #f8f7f2;
+  --ink: #222a25;
+  --muted: #566159;
+  --accent: #2d5a4b;
+  --accent-hover: #23473b;
+  --accent-soft: #e6efeb;
+  --left-ink: #265178;
+  --left-soft: #ebf2f8;
+  --right-ink: #7d4f20;
+  --right-soft: #f7efe5;
+  --diff-ink: #923f20;
+  --diff-soft: #fbeee8;
+  --line: #dfddd3;
+  --line-strong: #c9c6b8;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(18px, 3svh, 34px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
+}
+
+.shell {
+  width: min(100%, 78rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+}
+
+.brand-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.brand-text strong {
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Controls & Buttons */
+button, select, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius-sm);
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+button, #offline {
+  cursor: pointer;
+}
+
+select {
+  min-height: var(--tap-min);
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.94rem;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+#language {
+  min-width: max(7.2rem, 112px);
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn:hover { background: var(--surface-muted); }
+
+.btn {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-muted);
+  border-color: #b4b1a2;
+}
+
+.btn:active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+}
+
+.btn-quiet {
+  background: var(--surface);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: #e9e7de;
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.btn-undo {
+  background: var(--accent-soft);
+  border-color: #a9c6b9;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Intro / Quick Actions */
+.intro-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.tagline {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quick-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.table-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.card-head {
+  padding: 10px 12px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.badge-left {
+  background: var(--left-soft);
+  color: var(--left-ink);
+  border: 1px solid #c6d8e8;
+}
+
+.badge-right {
+  background: var(--right-soft);
+  color: var(--right-ink);
+  border: 1px solid #e5cfb5;
+}
+
+.card-title-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.card-status {
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.card-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.card-head-actions .btn-sm {
+  padding: 0 8px;
+  min-width: 44px;
+}
+
+.card-body {
+  padding: 0 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drop-wrap {
+  position: relative;
+}
+
+.drop-wrap textarea {
+  width: 100%;
+  min-height: 98px;
+  max-height: 260px;
+  padding: 8px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.42;
+  white-space: pre;
+  overflow-x: auto;
+  resize: vertical;
+  display: block;
+}
+
+.drop-wrap textarea:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+.drop-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: rgba(230, 239, 235, 0.92);
+  color: var(--accent);
+  font-weight: 650;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.drop-wrap.is-dragover .drop-overlay {
+  display: flex;
+}
+
+.card-subrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.inline-field select {
+  min-height: 38px;
+  padding: 4px 8px;
+  font-size: 0.84rem;
+}
+
+.enc-pill {
+  font-size: 0.76rem;
+  color: var(--muted);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-inline-start: auto;
+  font-family: var(--mono);
+}
+
+.key-bar {
+  margin-top: auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.key-bar-left { background: var(--left-soft); }
+.key-bar-right { background: var(--right-soft); }
+
+.key-bar label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.key-bar-left label { color: var(--left-ink); }
+.key-bar-right label { color: var(--right-ink); }
+
+.key-bar select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 17rem;
+  min-height: 40px;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+
+/* Join Controls */
+.control-bar {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mode-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 550;
+  text-align: center;
+}
+
+.mode-btn:hover {
+  border-color: #aeb8b1;
+  background: #f0f2ee;
+}
+
+.mode-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mode-label {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.venn {
+  flex: 0 0 auto;
+}
+.venn .v-stroke { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.venn .v-left { fill: #2f5e8a; fill-opacity: 0.34; }
+.venn .v-right { fill: none; }
+.venn .v-right-on { fill: #8a5b2c; fill-opacity: 0.36; }
+.venn .v-none { fill: none; }
+.venn .v-overlap { fill: #2d5a4b; fill-opacity: 0.62; }
+.venn .v-diff { fill: #a44926; fill-opacity: 0.38; }
+
+.diff-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.pill-btn.is-active {
+  background: var(--diff-soft);
+  border-color: #c8876d;
+  color: var(--diff-ink);
+  font-weight: 650;
+}
+
+.options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  cursor: pointer;
+  min-height: 38px;
+  user-select: none;
+}
+
+.check-label input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+.select-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+}
+
+.select-field select {
+  min-height: 38px;
+  font-size: 0.85rem;
+  padding: 4px 8px;
+}
+
+/* Stats Strip */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(160px, 1.45fr);
+  gap: 8px;
+}
+
+.stat-cell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 7px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.stat-val {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-val.is-matched { color: var(--accent); }
+.stat-val.is-left { color: var(--left-ink); }
+.stat-val.is-right { color: var(--right-ink); }
+
+.stat-rate-cell {
+  justify-content: center;
+  gap: 6px;
+}
+
+.rate-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ratio-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: #e7e5dc;
+  overflow: hidden;
+  display: flex;
+}
+
+.ratio-bar span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  transition: width 0.2s ease;
+}
+.ratio-matched { background: var(--accent); }
+.ratio-left { background: #5a87b3; }
+.ratio-right { background: #c58e52; }
+
+/* Notices */
+.notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notice-pill {
+  font-size: 0.82rem;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #faf2df;
+  border: 1px solid #e2cfa1;
+  color: #6b4b12;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Result Table Card */
+.result-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.result-toolbar {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.result-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.search-input {
+  min-height: 40px;
+  width: clamp(140px, 18vw, 220px);
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.search-input:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+/* Column Picker */
+.col-picker {
+  position: relative;
+}
+
+.col-picker summary {
+  list-style: none;
+}
+
+.col-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.col-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  width: min(260px, 84vw);
+  max-height: 290px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(34, 42, 37, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.col-menu-top {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.col-list {
+  overflow-y: auto;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.col-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+  font-size: 0.84rem;
+  font-family: var(--mono);
+  cursor: pointer;
+}
+
+.col-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.col-item span {
+  overflow-wrap: anywhere;
+}
+
+.col-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.col-dot.src-key { background: var(--accent); }
+.col-dot.src-left { background: #5a87b3; }
+.col-dot.src-right { background: #c58e52; }
+.col-dot.src-status { background: #8f6351; }
+
+/* Scrollable Data Table */
+.table-scroll {
+  width: 100%;
+  max-height: 460px;
+  overflow: auto;
+  background: var(--surface);
+}
+
+.empty-state {
+  padding: 36px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.empty-state p {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 0.92rem;
+}
+
+table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f2f1ea;
+  border-bottom: 1px solid var(--line-strong);
+  border-inline-end: 1px solid var(--line);
+  padding: 8px 11px;
+  text-align: start;
+  font-weight: 650;
+  white-space: nowrap;
+  border-top: 3px solid transparent;
+}
+
+thead th.src-key { border-top-color: var(--accent); background: #eaf2ee; }
+thead th.src-left { border-top-color: #5a87b3; }
+thead th.src-right { border-top-color: #c58e52; }
+thead th.src-status { border-top-color: #a44926; }
+thead th.row-num-col { width: 44px; text-align: end; color: var(--muted); font-weight: 500; }
+
+tbody td {
+  padding: 7px 11px;
+  border-bottom: 1px solid #ebe9df;
+  border-inline-end: 1px solid #f0eee6;
+  vertical-align: top;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+tbody td.row-num {
+  text-align: end;
+  color: var(--muted);
+  background: #faf9f4;
+  font-size: 0.78rem;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr.meta-left td { background: #f4f8fc; }
+tbody tr.meta-right td { background: #fdf6ee; }
+tbody tr.meta-matched:hover td { background: #f5f9f7; }
+tbody tr.meta-left:hover td { background: #eaf2fa; }
+tbody tr.meta-right:hover td { background: #f8ece0; }
+
+.status-tag {
+  display: inline-block;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-tag.matched { background: var(--accent-soft); color: var(--accent); }
+.status-tag.left { background: var(--left-soft); color: var(--left-ink); }
+.status-tag.right { background: var(--right-soft); color: var(--right-ink); }
+
+.pager {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.pager-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Help Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: rgba(34, 42, 37, 0.34);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+
+.dialog-head #close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  font-size: 1.3rem;
+}
+
+.share-box {
+  margin-bottom: 12px;
+}
+
+dialog h3 {
+  margin: 14px 0 4px;
+  font-size: 0.94rem;
+}
+
+dialog p {
+  margin: 4px 0 8px;
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+
+.help-steps {
+  margin: 4px 0 10px;
+  padding-inline-start: 1.3rem;
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+
+.help-steps li + li { margin-top: 4px; }
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px 12px;
+  background: #e5e5dc;
+  border: 0;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid #d3d3c9;
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #e5e5dc;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: #e5e5dc; text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; border: 0; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+
+/* Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+/* Responsive */
+@media (max-width: 860px) {
+  .inputs-grid { grid-template-columns: 1fr; }
+  .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-rate-cell { grid-column: 1 / -1; }
+  .select-field { margin-inline-start: 0; }
+}
+
+@media (max-width: 620px) {
+  .mode-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-head-actions .btn-sm { min-height: 44px; }
+  .btn-sm { min-height: 44px; }
+  .search-input { width: 100%; flex: 1 1 100%; min-height: 44px; }
+  .result-actions { width: 100%; }
+  .result-actions .btn-primary { flex: 1 1 auto; }
+  .key-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+  .key-bar select { max-width: none; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="4.5" width="11.5" height="13" rx="2.5" fill="#e8f0f7" stroke="#2f5e8a" stroke-width="1.6"/>
+          <rect x="10" y="6.5" width="11.5" height="13" rx="2.5" fill="#f7ecdf" fill-opacity=".86" stroke="#8a5b2c" stroke-width="1.6"/>
+          <rect x="10" y="6.5" width="4" height="11" rx="1" fill="#2d5a4b" fill-opacity=".35"/>
+        </svg>
+        <div class="brand-text">
+          <strong data-text="appTitle">CSV Table Join</strong>
+          <small class="meta-line" dir="ltr"><span id="version">v001 · Beta</span> · by TaiOne</small>
+        </div>
+      </div>
+      <div class="top-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="intro-bar" aria-label="Quick actions">
+      <p class="tagline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+        <span data-text="tagline">No VLOOKUP formulas · 100% local · Zero upload</span>
+      </p>
+      <div class="quick-actions">
+        <button id="btnSample" type="button" class="btn btn-quiet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M3 10h18M9 4v16"/>
+          </svg>
+          <span data-text="loadSample">Try sample</span>
+        </button>
+        <button id="btnSwap" type="button" class="btn btn-quiet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+          </svg>
+          <span data-text="swapTables">Swap A ↔ B</span>
+        </button>
+        <button id="btnUndo" type="button" class="btn btn-quiet btn-undo" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10h10a5 5 0 0 1 0 10h-3"/>
+            <path d="M7 6L3 10l4 4"/>
+          </svg>
+          <span data-text="undo">Undo</span>
+        </button>
+        <button id="btnClear" type="button" class="btn btn-ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+          </svg>
+          <span data-text="clearAll">Clear all</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="inputs-grid" aria-label="Source tables">
+      <!-- Left Table (A) -->
+      <article class="card table-card card-left" id="leftCard">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="badge badge-left" aria-hidden="true">A</span>
+            <div class="card-title-meta">
+              <h2 class="card-title" data-text="leftTable">Table A (Primary)</h2>
+              <span class="card-status num" id="leftMeta" data-text="emptyTable">No data loaded</span>
+            </div>
+          </div>
+          <div class="card-head-actions">
+            <input id="leftFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden>
+            <button id="leftPick" type="button" class="btn btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0-12L7 8m5-5l5 5"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+              <span data-text="pickFile">Open file</span>
+            </button>
+            <button id="leftToggle" type="button" class="btn btn-sm btn-ghost" aria-expanded="true" aria-controls="leftBody" data-text="collapse">Collapse</button>
+          </div>
+        </div>
+        <div class="card-body" id="leftBody">
+          <div class="drop-wrap" id="leftDrop">
+            <textarea id="leftInput" rows="5" spellcheck="false" autocomplete="off" aria-label="Table A CSV or TSV" placeholder="Paste CSV / TSV data or drop a file here…"></textarea>
+            <div class="drop-overlay" aria-hidden="true" data-text="dropHint">Drop CSV / TSV file</div>
+          </div>
+          <div class="card-subrow">
+            <label class="inline-field">
+              <span class="sr-only" data-text="delimiterAuto">Delimiter</span>
+              <select id="leftDelim" aria-label="Table A delimiter">
+                <option value="auto" data-text="delimiterAuto">Auto</option>
+                <option value="," data-text="delimiterComma">Comma (,)</option>
+                <option value="&#9;" data-text="delimiterTab">Tab (TSV)</option>
+                <option value=";" data-text="delimiterSemi">Semicolon (;)</option>
+              </select>
+            </label>
+            <label class="check-label">
+              <input id="leftHeader" type="checkbox" checked>
+              <span data-text="hasHeader">First row is header</span>
+            </label>
+            <span class="enc-pill" id="leftEnc" hidden></span>
+          </div>
+        </div>
+        <div class="key-bar key-bar-left">
+          <label for="leftKey" data-text="matchKeyA">Key column A</label>
+          <select id="leftKey"></select>
+        </div>
+      </article>
+
+      <!-- Right Table (B) -->
+      <article class="card table-card card-right" id="rightCard">
+        <div class="card-head">
+          <div class="card-title-group">
+            <span class="badge badge-right" aria-hidden="true">B</span>
+            <div class="card-title-meta">
+              <h2 class="card-title" data-text="rightTable">Table B (Lookup)</h2>
+              <span class="card-status num" id="rightMeta" data-text="emptyTable">No data loaded</span>
+            </div>
+          </div>
+          <div class="card-head-actions">
+            <input id="rightFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden>
+            <button id="rightPick" type="button" class="btn btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0-12L7 8m5-5l5 5"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+              <span data-text="pickFile">Open file</span>
+            </button>
+            <button id="rightToggle" type="button" class="btn btn-sm btn-ghost" aria-expanded="true" aria-controls="rightBody" data-text="collapse">Collapse</button>
+          </div>
+        </div>
+        <div class="card-body" id="rightBody">
+          <div class="drop-wrap" id="rightDrop">
+            <textarea id="rightInput" rows="5" spellcheck="false" autocomplete="off" aria-label="Table B CSV or TSV" placeholder="Paste CSV / TSV data or drop a file here…"></textarea>
+            <div class="drop-overlay" aria-hidden="true" data-text="dropHint">Drop CSV / TSV file</div>
+          </div>
+          <div class="card-subrow">
+            <label class="inline-field">
+              <select id="rightDelim" aria-label="Table B delimiter">
+                <option value="auto" data-text="delimiterAuto">Auto</option>
+                <option value="," data-text="delimiterComma">Comma (,)</option>
+                <option value="&#9;" data-text="delimiterTab">Tab (TSV)</option>
+                <option value=";" data-text="delimiterSemi">Semicolon (;)</option>
+              </select>
+            </label>
+            <label class="check-label">
+              <input id="rightHeader" type="checkbox" checked>
+              <span data-text="hasHeader">First row is header</span>
+            </label>
+            <span class="enc-pill" id="rightEnc" hidden></span>
+          </div>
+        </div>
+        <div class="key-bar key-bar-right">
+          <label for="rightKey" data-text="matchKeyB">Key column B</label>
+          <select id="rightKey"></select>
+        </div>
+      </article>
+    </section>
+
+    <section class="card control-bar" aria-label="Join configuration">
+      <div class="mode-group" role="group" aria-label="Join mode">
+        <button id="modeLeft" type="button" class="mode-btn is-active" data-mode="left" aria-pressed="true">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <circle cx="10.5" cy="9" r="6.5" class="v-left"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-right"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeLeft">Left Join</span>
+        </button>
+        <button id="modeInner" type="button" class="mode-btn" data-mode="inner" aria-pressed="false">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M14 3.5a6.5 6.5 0 0 0 0 11a6.5 6.5 0 0 0 0-11z" class="v-overlap"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeInner">Inner Join</span>
+        </button>
+        <button id="modeRight" type="button" class="mode-btn" data-mode="right" aria-pressed="false">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <circle cx="10.5" cy="9" r="6.5" class="v-none"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-right-on"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeRight">Right Join</span>
+        </button>
+        <button id="modeDiff" type="button" class="mode-btn" data-mode="diff" aria-pressed="false">
+          <svg class="venn" width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M14 3.5a6.5 6.5 0 1 0 0 11a6.5 6.5 0 0 1 0-11z" class="v-diff"/>
+            <path d="M14 3.5a6.5 6.5 0 1 1 0 11a6.5 6.5 0 0 0 0-11z" class="v-diff"/>
+            <circle cx="10.5" cy="9" r="6.5" class="v-stroke"/>
+            <circle cx="17.5" cy="9" r="6.5" class="v-stroke"/>
+          </svg>
+          <span class="mode-label" data-text="modeDiff">Unmatched</span>
+        </button>
+      </div>
+
+      <div class="diff-pills" id="diffPills" hidden>
+        <button id="diffAll" type="button" class="pill-btn is-active" data-diff="all" aria-pressed="true" data-text="diffAll">All unmatched</button>
+        <button id="diffLeft" type="button" class="pill-btn" data-diff="left" aria-pressed="false" data-text="diffLeft">A only</button>
+        <button id="diffRight" type="button" class="pill-btn" data-diff="right" aria-pressed="false" data-text="diffRight">B only</button>
+      </div>
+
+      <div class="options-row">
+        <label class="check-label">
+          <input id="optIgnoreCase" type="checkbox" checked>
+          <span data-text="ignoreCase">Ignore case</span>
+        </label>
+        <label class="check-label">
+          <input id="optTrim" type="checkbox" checked>
+          <span data-text="trimSpace">Trim spaces</span>
+        </label>
+        <label class="check-label">
+          <input id="optStatus" type="checkbox">
+          <span data-text="includeStatus">Add match column</span>
+        </label>
+        <label class="select-field">
+          <span data-text="matchRule">Duplicate keys</span>
+          <select id="optRule">
+            <option value="all" data-text="ruleAll">All matches (SQL)</option>
+            <option value="first" data-text="ruleFirst">First match (VLOOKUP)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="stats-strip" id="statsStrip" aria-label="Match statistics">
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statResult">Result rows</span>
+        <strong class="stat-val num" id="statResult">0</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statMatched">Matched</span>
+        <strong class="stat-val num is-matched" id="statMatched">0</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statLeftOnly">A only</span>
+        <strong class="stat-val num is-left" id="statLeftOnly">0</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label" data-text="statRightOnly">B only</span>
+        <strong class="stat-val num is-right" id="statRightOnly">0</strong>
+      </div>
+      <div class="stat-cell stat-rate-cell">
+        <div class="rate-top">
+          <span class="stat-label" data-text="statMatchRate">Match rate</span>
+          <strong class="stat-val num" id="statRate">0.0%</strong>
+        </div>
+        <div class="ratio-bar" aria-hidden="true">
+          <span class="ratio-matched" id="barMatched"></span>
+          <span class="ratio-left" id="barLeft"></span>
+          <span class="ratio-right" id="barRight"></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="notices" id="notices" hidden></div>
+
+    <section class="card result-card" aria-label="Joined preview">
+      <div class="result-toolbar">
+        <div class="result-title-group">
+          <h2 class="card-title" data-text="previewTitle">Joined preview</h2>
+          <span class="card-status num" id="showingLabel"></span>
+        </div>
+        <div class="result-actions">
+          <input id="searchInput" type="search" class="search-input" placeholder="Filter result rows…" aria-label="Filter result rows">
+          <details class="col-picker" id="colPicker">
+            <summary id="colPickerSummary" class="btn btn-sm">Columns (0/0)</summary>
+            <div class="col-menu">
+              <div class="col-menu-top">
+                <button id="colAll" type="button" class="btn btn-sm btn-ghost" data-text="colAll">All</button>
+                <button id="colNone" type="button" class="btn btn-sm btn-ghost" data-text="colNone">None</button>
+              </div>
+              <div id="colList" class="col-list"></div>
+            </div>
+          </details>
+          <button id="btnCopy" type="button" class="btn btn-sm" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span data-text="copyTsv">Copy TSV</span>
+          </button>
+          <button id="btnExport" type="button" class="btn btn-primary" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0l-5-5m5 5l5-5"/>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span data-text="exportCsv">Export CSV (Excel)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-scroll" id="tableWrap">
+        <div class="empty-state" id="emptyState">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="10" height="12" rx="2"/>
+            <rect x="11" y="7" width="10" height="12" rx="2"/>
+          </svg>
+          <p id="emptyMessage" data-text="emptyPreviewPrompt">Load or paste Table A and Table B above, or click “Try sample” to preview a merge.</p>
+          <button id="btnEmptySample" type="button" class="btn btn-sm" data-text="loadSample">Try sample</button>
+        </div>
+        <table id="resultTable" hidden>
+          <thead id="resultHead"></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager" id="pager" hidden>
+        <span class="num" id="pagerInfo"></span>
+        <div class="pager-actions">
+          <button id="btnMore" type="button" class="btn btn-sm" data-text="showMore">Show next 200</button>
+          <button id="btnAll" type="button" class="btn btn-sm btn-ghost" data-text="showAllRows">Show all</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="share-box">
+      <button id="btnShareTool" type="button" class="btn btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span data-text="shareTool">Copy tool link</span>
+      </button>
+    </div>
+    <p data-text="helpIntro"></p>
+    <h3 data-text="helpStepsTitle">Quick steps</h3>
+    <ol class="help-steps">
+      <li data-text="helpStep1"></li>
+      <li data-text="helpStep2"></li>
+      <li data-text="helpStep3"></li>
+    </ol>
+    <h3 data-text="helpPrivacyTitle">Zero-upload privacy</h3>
+    <p data-text="helpPrivacyBody"></p>
+    <h3 data-text="helpVlookupTitle">VLOOKUP vs SQL Join</h3>
+    <p data-text="helpVlookupBody"></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=csv-join&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Full native en & zh-TW UI for Beta v001; remaining 16 locales retain full template
+// translations and safely fall back to English for new tool strings until final polish.
+
+const _baseEn = {
+  "name": "English",
+  "pastTitle": "Version history",
+  "pastCurrent": "Current version",
+  "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+  "openPast": "Open",
+  "savePast": "Download",
+  "pastAll": "Show all versions",
+  "pastLoading": "Loading…",
+  "pastEmpty": "No earlier versions available.",
+  "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+  "language": "Language",
+  "auto": "Automatic",
+  "help": "Help",
+  "close": "Close",
+  "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+  "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+  "download": "Download offline HTML",
+  "browserUpdates": "Your browser checks for updates when you open this page.",
+  "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+  "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+  "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+  "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+  "feedback": "Report issue / suggestion / wish",
+  "clear": "Clear",
+  "checkUpdate": "Check for updates and install",
+  "checking": "Checking…",
+  "latest": "Already up to date.",
+  "updated": "Update saved. It will apply next time you open the app.",
+  "updateFailed": "Update failed. Try again when online.",
+  "appTitle": "CSV Table Join",
+  "tagline": "No VLOOKUP formulas · 100% local · Zero upload",
+  "loadSample": "Try sample",
+  "swapTables": "Swap A ↔ B",
+  "clearAll": "Clear all",
+  "undo": "Undo",
+  "clearedToast": "Cleared both tables.",
+  "restoredToast": "Restored previous tables.",
+  "swappedToast": "Swapped Table A and Table B.",
+  "sampleLoaded": "Loaded Orders + Members sample.",
+  "leftTable": "Table A (Primary)",
+  "rightTable": "Table B (Lookup)",
+  "pickFile": "Open file",
+  "pastePlaceholder": "Paste CSV / TSV data or drop a file here…",
+  "delimiterAuto": "Auto",
+  "delimiterComma": "Comma (,)",
+  "delimiterTab": "Tab (TSV)",
+  "delimiterSemi": "Semicolon (;)",
+  "hasHeader": "First row is header",
+  "matchKeyA": "Key column A",
+  "matchKeyB": "Key column B",
+  "rowColSummary": "{rows} rows · {cols} cols",
+  "emptyTable": "No data loaded",
+  "dropHint": "Drop CSV / TSV file",
+  "encodingNote": "Encoding: {enc}",
+  "unsupportedFile": "Please choose a CSV, TSV, or plain-text table file.",
+  "joinMode": "Join mode",
+  "modeLeft": "Left Join",
+  "modeInner": "Inner Join",
+  "modeRight": "Right Join",
+  "modeDiff": "Unmatched",
+  "modeLeftTip": "Keep all rows from A, attach matches from B",
+  "modeInnerTip": "Only rows matching in both A and B",
+  "modeRightTip": "Keep all rows from B, attach matches from A",
+  "modeDiffTip": "Only rows missing in either table",
+  "diffAll": "All unmatched",
+  "diffLeft": "A only",
+  "diffRight": "B only",
+  "ignoreCase": "Ignore case",
+  "trimSpace": "Trim spaces",
+  "matchRule": "Duplicate keys",
+  "ruleAll": "All matches (SQL)",
+  "ruleFirst": "First match (VLOOKUP)",
+  "includeStatus": "Add match column",
+  "statusColName": "_match",
+  "statusMatched": "Matched",
+  "statusLeftOnly": "A only",
+  "statusRightOnly": "B only",
+  "statResult": "Result rows",
+  "statMatched": "Matched",
+  "statLeftOnly": "A only",
+  "statRightOnly": "B only",
+  "statMatchRate": "Match rate",
+  "dupWarn": "Duplicate keys — A: {a}, B: {b}",
+  "emptyKeyWarn": "Blank keys skipped — A: {a}, B: {b}",
+  "previewTitle": "Joined preview",
+  "searchPlaceholder": "Filter result rows…",
+  "columnsBtn": "Columns ({on}/{total})",
+  "colAll": "All",
+  "colNone": "None",
+  "copyTsv": "Copy TSV",
+  "copiedTsv": "Copied {n} rows (TSV) for Excel / Sheets.",
+  "copyFailed": "Copy failed. Please export CSV instead.",
+  "exportCsv": "Export CSV (Excel)",
+  "exportName": "csv-join-result.csv",
+  "exportedToast": "Exported {n} rows as UTF-8 BOM CSV.",
+  "emptyPreviewPrompt": "Load or paste Table A and Table B above, or click “Try sample” to preview a merge.",
+  "noMatchRows": "No rows match the current join mode or filter.",
+  "showingRows": "Showing {shown} of {total} rows",
+  "showMore": "Show next 200",
+  "showAllRows": "Show all",
+  "shareTool": "Copy tool link",
+  "shareCopied": "Tool link copied (no table data included).",
+  "helpIntro": "Merge or compare two CSV / TSV spreadsheets right in your browser without writing Excel VLOOKUP formulas. Files and pasted data stay strictly in memory — nothing is ever uploaded.",
+  "helpStepsTitle": "Quick steps",
+  "helpStep1": "Drop files or paste Table A (primary) and Table B (lookup). Delimiters and UTF-8 / Big5 encoding are detected automatically.",
+  "helpStep2": "Pick the shared key columns. Case-insensitive and space-trimming matching are enabled by default.",
+  "helpStep3": "Choose Left, Inner, Right, or Unmatched (Diff). Export as UTF-8 BOM CSV so Windows Excel opens characters cleanly without garbled text.",
+  "helpPrivacyTitle": "Zero-upload privacy",
+  "helpPrivacyBody": "Only UI preferences (language and join options) are saved in this browser. Table contents live in memory only and clear when you close or refresh the page.",
+  "helpVlookupTitle": "VLOOKUP vs SQL Join",
+  "helpVlookupBody": "“First match (VLOOKUP)” mirrors Excel by taking only the first hit in Table B. “All matches (SQL)” returns every matching combination when keys repeat.",
+  "rightSuffix": " (B)",
+  "collapse": "Collapse",
+  "expand": "Expand"
+};
+
+const _baseZhTW = {
+  "name": "繁體中文",
+  "pastTitle": "歷史版本",
+  "pastCurrent": "目前版本",
+  "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+  "openPast": "開啟",
+  "savePast": "下載",
+  "pastAll": "顯示全部版本",
+  "pastLoading": "載入中…",
+  "pastEmpty": "目前沒有可用的舊版。",
+  "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+  "language": "語言",
+  "auto": "自動偵測",
+  "help": "使用說明",
+  "close": "關閉",
+  "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+  "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+  "download": "下載離線版 HTML",
+  "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+  "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+  "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+  "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+  "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+  "feedback": "回報問題／建議／敲碗",
+  "clear": "清除",
+  "checkUpdate": "檢查更新並安裝",
+  "checking": "檢查中…",
+  "latest": "已是最新版。",
+  "updated": "新版已下載，下次開啟時生效。",
+  "updateFailed": "更新失敗，請確認連線後再試。",
+  "appTitle": "CSV 雙表合併",
+  "tagline": "免寫 VLOOKUP 公式 · 100% 本機處理 · 零上傳不外洩",
+  "loadSample": "載入範例",
+  "swapTables": "A ↔ B 對調",
+  "clearAll": "全部清空",
+  "undo": "復原",
+  "clearedToast": "已清空兩份表格。",
+  "restoredToast": "已還原先前表格。",
+  "swappedToast": "已對調表 A 與表 B。",
+  "sampleLoaded": "已載入「訂單明細＋會員名單」範例。",
+  "leftTable": "表 A（主表）",
+  "rightTable": "表 B（對照表）",
+  "pickFile": "選擇檔案",
+  "pastePlaceholder": "貼上 CSV / TSV 內容，或將檔案拖放到此處…",
+  "delimiterAuto": "自動偵測",
+  "delimiterComma": "逗號 (,)",
+  "delimiterTab": "定位鍵 (TSV)",
+  "delimiterSemi": "分號 (;)",
+  "hasHeader": "第一列為表頭",
+  "matchKeyA": "比對鍵（表 A）",
+  "matchKeyB": "比對鍵（表 B）",
+  "rowColSummary": "{rows} 列 · {cols} 欄",
+  "emptyTable": "尚未載入資料",
+  "dropHint": "放開以匯入 CSV / TSV",
+  "encodingNote": "編碼：{enc}",
+  "unsupportedFile": "請選擇 CSV、TSV 或純文字表格檔。",
+  "joinMode": "合併方式",
+  "modeLeft": "Left Join",
+  "modeInner": "Inner Join",
+  "modeRight": "Right Join",
+  "modeDiff": "僅未對中",
+  "modeLeftTip": "保留表 A 全部列，附上表 B 有對中的欄位",
+  "modeInnerTip": "只保留 A、B 兩表都有對中的列",
+  "modeRightTip": "保留表 B 全部列，附上表 A 有對中的欄位",
+  "modeDiffTip": "只顯示未對中列，快速找出差異名單",
+  "diffAll": "全部未對中",
+  "diffLeft": "僅表 A 有",
+  "diffRight": "僅表 B 有",
+  "ignoreCase": "忽略大小寫",
+  "trimSpace": "忽略前後空白",
+  "matchRule": "重複鍵處理",
+  "ruleAll": "全部匹配（SQL）",
+  "ruleFirst": "只取第一筆（VLOOKUP）",
+  "includeStatus": "加上對中狀態欄",
+  "statusColName": "對中狀態",
+  "statusMatched": "已對中",
+  "statusLeftOnly": "僅表 A",
+  "statusRightOnly": "僅表 B",
+  "statResult": "結果筆數",
+  "statMatched": "已對中",
+  "statLeftOnly": "僅表 A",
+  "statRightOnly": "僅表 B",
+  "statMatchRate": "對中率",
+  "dupWarn": "偵測到重複鍵 — 表 A：{a}、表 B：{b}",
+  "emptyKeyWarn": "空白鍵已略過不配對 — 表 A：{a}、表 B：{b}",
+  "previewTitle": "合併結果預覽",
+  "searchPlaceholder": "篩選結果列…",
+  "columnsBtn": "欄位 ({on}/{total})",
+  "colAll": "全選",
+  "colNone": "全不選",
+  "copyTsv": "複製 TSV",
+  "copiedTsv": "已複製 {n} 列（TSV），可直接貼上 Excel / 試算表。",
+  "copyFailed": "複製失敗，請改用匯出 CSV。",
+  "exportCsv": "匯出 CSV（Excel）",
+  "exportName": "csv-join-result.csv",
+  "exportedToast": "已匯出 {n} 列（含 UTF-8 BOM，Excel 零亂碼）。",
+  "emptyPreviewPrompt": "請在上方拖放或貼上表 A 與表 B，或點「載入範例」立即體驗。",
+  "noMatchRows": "目前合併模式或篩選條件下沒有資料。",
+  "showingRows": "顯示 {shown} / 共 {total} 列",
+  "showMore": "再顯示 200 列",
+  "showAllRows": "顯示全部",
+  "shareTool": "複製工具連結",
+  "shareCopied": "已複製工具網址（不含任何表格資料）。",
+  "helpIntro": "直接在瀏覽器合併或比對兩份 CSV / TSV 表格，免寫複雜的 Excel VLOOKUP 公式。所有名單與檔案都只留在記憶體處理，絕不上傳伺服器。",
+  "helpStepsTitle": "三步驟使用",
+  "helpStep1": "拖放檔案或貼上表 A（主表）與表 B（對照表），自動偵測逗號／TSV 分隔與 UTF-8／Big5 編碼。",
+  "helpStep2": "選擇兩表共用的比對鍵欄位；預設開啟「忽略大小寫」與「忽略前後空白」。",
+  "helpStep3": "切換 Left、Inner、Right 或「僅未對中（Diff）」，一鍵匯出含 UTF-8 BOM 的 CSV，Windows Excel 開啟零亂碼。",
+  "helpPrivacyTitle": "零上傳與隱私保護",
+  "helpPrivacyBody": "本機僅記住語言與合併選項偏好。您貼上或匯入的表格只存在分頁記憶體中，關閉或重新整理即清除。",
+  "helpVlookupTitle": "VLOOKUP 與 SQL 合併差異",
+  "helpVlookupBody": "「只取第一筆（VLOOKUP）」與 Excel 行為相同，重複鍵只帶出第一筆對照資料；「全部匹配（SQL）」會列出所有配對組合。",
+  "rightSuffix": " (B)",
+  "collapse": "收合",
+  "expand": "展開"
+};
+
+const _withFallback = overrides => Object.assign({}, _baseEn, overrides);
+
+const messages = {
+  "en": _baseEn,
+  "zh-TW": _baseZhTW,
+  "zh-CN": _withFallback({
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  }),
+  "ja": _withFallback({
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  }),
+  "ko": _withFallback({
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  }),
+  "es": _withFallback({
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  }),
+  "pt": _withFallback({
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  }),
+  "fr": _withFallback({
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  }),
+  "de": _withFallback({
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  }),
+  "it": _withFallback({
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  }),
+  "ru": _withFallback({
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  }),
+  "tr": _withFallback({
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  }),
+  "ar": _withFallback({
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  }),
+  "hi": _withFallback({
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  }),
+  "bn": _withFallback({
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  }),
+  "id": _withFallback({
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  }),
+  "vi": _withFallback({
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  }),
+  "th": _withFallback({
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  })
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure zero-dependency CSV/TSV parser, encoding decoder, hash-join engine & exporter.
+// Works in browsers (<script defer> / inline offline.html) and Node.js tests.
+
+const CsvJoinCore = (() => {
+  const DELIM_CANDIDATES = ['\t', ',', ';', '|'];
+
+  function stripBom(text) {
+    if (typeof text !== 'string') return '';
+    return text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+  }
+
+  function decodeCsvBytes(input) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+    if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+      return { text: new TextDecoder('utf-8').decode(bytes.subarray(3)), encoding: 'UTF-8 BOM' };
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+      try { return { text: new TextDecoder('utf-16le').decode(bytes.subarray(2)), encoding: 'UTF-16 LE' }; } catch {}
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+      try { return { text: new TextDecoder('utf-16be').decode(bytes.subarray(2)), encoding: 'UTF-16 BE' }; } catch {}
+    }
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      return { text, encoding: 'UTF-8' };
+    } catch {}
+    for (const enc of ['big5', 'shift_jis', 'gb18030', 'windows-1252']) {
+      try {
+        const text = new TextDecoder(enc, { fatal: true }).decode(bytes);
+        return { text, encoding: enc.toUpperCase() };
+      } catch {}
+    }
+    return { text: new TextDecoder('utf-8').decode(bytes), encoding: 'UTF-8' };
+  }
+
+  function detectDelimiter(rawText) {
+    const text = stripBom(rawText || '').trimStart();
+    if (!text) return ',';
+    const counts = new Map();
+    for (const d of DELIM_CANDIDATES) counts.set(d, []);
+
+    let inQuotes = false;
+    let lineCounts = Object.fromEntries(DELIM_CANDIDATES.map(d => [d, 0]));
+    let linesSeen = 0;
+    let hasContent = false;
+
+    for (let i = 0; i < text.length && linesSeen < 20; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') i++;
+          else inQuotes = false;
+        }
+        continue;
+      }
+      if (ch === '"') { inQuotes = true; hasContent = true; continue; }
+      if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        if (hasContent) {
+          for (const d of DELIM_CANDIDATES) counts.get(d).push(lineCounts[d]);
+          linesSeen++;
+          lineCounts = Object.fromEntries(DELIM_CANDIDATES.map(d => [d, 0]));
+          hasContent = false;
+        }
+        continue;
+      }
+      hasContent = true;
+      if (Object.hasOwn(lineCounts, ch)) lineCounts[ch]++;
+    }
+    if (hasContent && linesSeen < 20) {
+      for (const d of DELIM_CANDIDATES) counts.get(d).push(lineCounts[d]);
+    }
+
+    let best = ',';
+    let bestScore = -1;
+    for (const d of DELIM_CANDIDATES) {
+      const arr = counts.get(d);
+      if (!arr.length) continue;
+      const sum = arr.reduce((a, b) => a + b, 0);
+      if (sum === 0) continue;
+      const nonZero = arr.filter(c => c > 0).length;
+      const avg = sum / arr.length;
+      const variance = arr.reduce((acc, c) => acc + (c - avg) ** 2, 0) / arr.length;
+      const consistency = 1 / (1 + Math.sqrt(variance));
+      const priority = d === '\t' ? 1.05 : d === ',' ? 1.03 : 1.0;
+      const score = (nonZero / arr.length) * consistency * Math.min(avg, 12) * priority;
+      if (score > bestScore) {
+        bestScore = score;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  function parseDelimited(rawText, delimOption = 'auto') {
+    const clean = stripBom(rawText || '');
+    if (!clean.trim()) return { rows: [], delimiter: delimOption === 'auto' ? ',' : delimOption };
+    const delimiter = delimOption && delimOption !== 'auto' ? delimOption : detectDelimiter(clean);
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    let i = 0;
+    const len = clean.length;
+
+    while (i < len) {
+      const ch = clean[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (clean[i + 1] === '"') {
+            field += '"';
+            i += 2;
+            continue;
+          }
+          inQuotes = false;
+          i++;
+          continue;
+        }
+        field += ch;
+        i++;
+        continue;
+      }
+      if (ch === '"' && field.length === 0) {
+        inQuotes = true;
+        i++;
+        continue;
+      }
+      if (ch === delimiter) {
+        row.push(field);
+        field = '';
+        i++;
+        continue;
+      }
+      if (ch === '\r' || ch === '\n') {
+        row.push(field);
+        field = '';
+        rows.push(row);
+        row = [];
+        if (ch === '\r' && clean[i + 1] === '\n') i += 2;
+        else i++;
+        continue;
+      }
+      field += ch;
+      i++;
+    }
+    if (field.length > 0 || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+
+    // Trim completely empty trailing/standalone rows caused by trailing newlines.
+    const filtered = rows.filter(r => r.some(cell => cell.trim() !== ''));
+    return { rows: filtered, delimiter };
+  }
+
+  function makeUniqueHeaders(rawHeaders) {
+    const seen = new Map();
+    return rawHeaders.map((raw, idx) => {
+      const base = String(raw ?? '').trim() || ('Col ' + (idx + 1));
+      const count = seen.get(base) || 0;
+      seen.set(base, count + 1);
+      return count === 0 ? base : `${base}_${count + 1}`;
+    });
+  }
+
+  function tableFromParsed(rawRows, hasHeader = true) {
+    if (!rawRows || !rawRows.length) {
+      return { headers: [], rows: [], colCount: 0, rowCount: 0 };
+    }
+    let colCount = 0;
+    for (const r of rawRows) if (r.length > colCount) colCount = r.length;
+
+    const first = Array.from({ length: colCount }, (_, i) => rawRows[0][i] ?? '');
+    const headers = hasHeader
+      ? makeUniqueHeaders(first)
+      : Array.from({ length: colCount }, (_, i) => 'Col ' + (i + 1));
+    const dataRows = hasHeader ? rawRows.slice(1) : rawRows;
+    const rows = dataRows.map(r => {
+      if (r.length === colCount) return r;
+      const padded = new Array(colCount);
+      for (let i = 0; i < colCount; i++) padded[i] = r[i] ?? '';
+      return padded;
+    });
+    return { headers, rows, colCount, rowCount: rows.length };
+  }
+
+  function normalizeKey(value, { ignoreCase = true, trim = true } = {}) {
+    let s = String(value ?? '');
+    if (trim) s = s.trim();
+    if (ignoreCase) s = s.toLowerCase();
+    return s;
+  }
+
+  function guessKeyPair(leftHeaders, rightHeaders, opts = {}) {
+    if (!leftHeaders?.length || !rightHeaders?.length) return { leftKeyIdx: 0, rightKeyIdx: 0 };
+    const normR = rightHeaders.map(h => normalizeKey(h, { ignoreCase: true, trim: true }));
+    for (let i = 0; i < leftHeaders.length; i++) {
+      const nl = normalizeKey(leftHeaders[i], { ignoreCase: true, trim: true });
+      const j = normR.indexOf(nl);
+      if (j !== -1) return { leftKeyIdx: i, rightKeyIdx: j };
+    }
+    // Fuzzy fallback: look for common key tokens.
+    const hint = /(?:^|[_\s-])(id|key|sku|code|email|phone|uid|no)(?:$|[_\s-])|編號|代碼|信箱|手機|學號|統編/i;
+    const li = leftHeaders.findIndex(h => hint.test(h));
+    const ri = rightHeaders.findIndex(h => hint.test(h));
+    return {
+      leftKeyIdx: li !== -1 ? li : 0,
+      rightKeyIdx: ri !== -1 ? ri : 0
+    };
+  }
+
+  function buildJoinColumns(leftHeaders, rightHeaders, leftKeyIdx, rightKeyIdx, opts = {}) {
+    const rightSuffix = opts.rightSuffix ?? ' (B)';
+    const includeStatus = Boolean(opts.includeStatus);
+    const leftNames = new Set(leftHeaders);
+    const columns = [];
+
+    if (includeStatus) {
+      columns.push({ id: '__status', label: opts.statusLabel || '_match', source: 'status', originalName: '_match' });
+    }
+    for (let i = 0; i < leftHeaders.length; i++) {
+      columns.push({
+        id: 'L:' + i,
+        label: leftHeaders[i],
+        source: i === leftKeyIdx ? 'key' : 'left',
+        index: i,
+        originalName: leftHeaders[i]
+      });
+    }
+    for (let j = 0; j < rightHeaders.length; j++) {
+      if (j === rightKeyIdx) continue;
+      let label = rightHeaders[j];
+      if (leftNames.has(label) || columns.some(c => c.label === label)) {
+        label = label + rightSuffix;
+      }
+      columns.push({
+        id: 'R:' + j,
+        label,
+        source: 'right',
+        index: j,
+        originalName: rightHeaders[j]
+      });
+    }
+    return columns;
+  }
+
+  function joinTables(left, right, options = {}) {
+    const mode = options.mode || 'left';
+    const diffFilter = options.diffFilter || 'all';
+    const ignoreCase = options.ignoreCase !== false;
+    const trim = options.trim !== false;
+    const matchRule = options.matchRule === 'first' ? 'first' : 'all';
+    const includeStatus = Boolean(options.includeStatus);
+    const leftKeyIdx = Math.max(0, Math.min(options.leftKeyIdx ?? 0, Math.max(0, left.colCount - 1)));
+    const rightKeyIdx = Math.max(0, Math.min(options.rightKeyIdx ?? 0, Math.max(0, right.colCount - 1)));
+    const rightSuffix = options.rightSuffix ?? ' (B)';
+    const statusLabels = options.statusLabels || { matched: 'matched', left: 'A only', right: 'B only' };
+
+    const emptyStats = {
+      leftRows: left?.rowCount || 0,
+      rightRows: right?.rowCount || 0,
+      resultRows: 0,
+      matchedRows: 0,
+      matchedLeftDistinct: 0,
+      matchedRightDistinct: 0,
+      leftOnlyRows: 0,
+      rightOnlyRows: 0,
+      dupLeftKeys: 0,
+      dupRightKeys: 0,
+      emptyLeftKeys: 0,
+      emptyRightKeys: 0,
+      matchRate: 0
+    };
+
+    if (!left?.colCount || !right?.colCount) {
+      return { columns: [], rows: [], rowMeta: [], stats: emptyStats };
+    }
+
+    const normOpts = { ignoreCase, trim };
+    const rightIndex = new Map();
+    const rightKeyCounts = new Map();
+    let emptyRightKeys = 0;
+
+    for (let j = 0; j < right.rows.length; j++) {
+      const k = normalizeKey(right.rows[j][rightKeyIdx], normOpts);
+      if (!k) { emptyRightKeys++; continue; }
+      rightKeyCounts.set(k, (rightKeyCounts.get(k) || 0) + 1);
+      let list = rightIndex.get(k);
+      if (!list) { list = []; rightIndex.set(k, list); }
+      list.push(j);
+    }
+
+    const leftKeyCounts = new Map();
+    let emptyLeftKeys = 0;
+    const matchedRightIndices = new Set();
+    let matchedLeftCount = 0;
+    let leftOnlyCount = 0;
+
+    const columns = buildJoinColumns(left.headers, right.headers, leftKeyIdx, rightKeyIdx, {
+      rightSuffix,
+      includeStatus,
+      statusLabel: options.statusLabel || '_match'
+    });
+
+    const emptyLeftArr = new Array(left.colCount).fill('');
+    const emptyRightArr = new Array(right.colCount).fill('');
+
+    const makeRow = (lRow, rRow, meta, fallbackKey = '') => {
+      const out = new Array(columns.length);
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c];
+        if (col.source === 'status') {
+          out[c] = statusLabels[meta] || meta;
+        } else if (col.source === 'key') {
+          out[c] = lRow ? lRow[col.index] : fallbackKey;
+        } else if (col.source === 'left') {
+          out[c] = lRow ? lRow[col.index] : emptyLeftArr[col.index];
+        } else {
+          out[c] = rRow ? rRow[col.index] : emptyRightArr[col.index];
+        }
+      }
+      return out;
+    };
+
+    const rows = [];
+    const rowMeta = [];
+    let matchedOutputRows = 0;
+    let rightOnlyOutputRows = 0;
+
+    // Pass 1: iterate Left rows
+    for (let i = 0; i < left.rows.length; i++) {
+      const lRow = left.rows[i];
+      const k = normalizeKey(lRow[leftKeyIdx], normOpts);
+      if (!k) {
+        emptyLeftKeys++;
+        leftOnlyCount++;
+        if (mode === 'left' || (mode === 'diff' && (diffFilter === 'all' || diffFilter === 'left'))) {
+          rows.push(makeRow(lRow, null, 'left'));
+          rowMeta.push('left');
+        }
+        continue;
+      }
+      leftKeyCounts.set(k, (leftKeyCounts.get(k) || 0) + 1);
+      const matches = rightIndex.get(k);
+      if (matches && matches.length) {
+        matchedLeftCount++;
+        const selected = matchRule === 'first' ? [matches[0]] : matches;
+        for (const rIdx of selected) {
+          matchedRightIndices.add(rIdx);
+          matchedOutputRows++;
+          if (mode === 'left' || mode === 'inner' || mode === 'right') {
+            rows.push(makeRow(lRow, right.rows[rIdx], 'matched'));
+            rowMeta.push('matched');
+          }
+        }
+        // In VLOOKUP first-match mode, mark remaining right rows as unmatched? No, mark key-level matched
+        if (matchRule === 'first') {
+          for (const rIdx of matches) matchedRightIndices.add(rIdx);
+        }
+      } else {
+        leftOnlyCount++;
+        if (mode === 'left' || (mode === 'diff' && (diffFilter === 'all' || diffFilter === 'left'))) {
+          rows.push(makeRow(lRow, null, 'left'));
+          rowMeta.push('left');
+        }
+      }
+    }
+
+    // Pass 2: iterate Right rows for unmatched (Right join / Diff)
+    let rightOnlyCount = 0;
+    for (let j = 0; j < right.rows.length; j++) {
+      if (matchedRightIndices.has(j)) continue;
+      rightOnlyCount++;
+      if (mode === 'right' || (mode === 'diff' && (diffFilter === 'all' || diffFilter === 'right'))) {
+        const rRow = right.rows[j];
+        rows.push(makeRow(null, rRow, 'right', rRow[rightKeyIdx]));
+        rowMeta.push('right');
+        rightOnlyOutputRows++;
+      }
+    }
+
+    let dupLeftKeys = 0;
+    for (const c of leftKeyCounts.values()) if (c > 1) dupLeftKeys++;
+    let dupRightKeys = 0;
+    for (const c of rightKeyCounts.values()) if (c > 1) dupRightKeys++;
+
+    const matchRate = left.rowCount > 0
+      ? Math.round((matchedLeftCount / left.rowCount) * 1000) / 10
+      : 0;
+
+    return {
+      columns,
+      rows,
+      rowMeta,
+      stats: {
+        leftRows: left.rowCount,
+        rightRows: right.rowCount,
+        resultRows: rows.length,
+        matchedRows: matchedOutputRows,
+        matchedLeftDistinct: matchedLeftCount,
+        matchedRightDistinct: matchedRightIndices.size,
+        leftOnlyRows: leftOnlyCount,
+        rightOnlyRows: rightOnlyCount,
+        rightOnlyOutputRows,
+        dupLeftKeys,
+        dupRightKeys,
+        emptyLeftKeys,
+        emptyRightKeys,
+        matchRate
+      }
+    };
+  }
+
+  function escapeCell(value, delimiter) {
+    const s = String(value ?? '');
+    if (s.includes('"') || s.includes(delimiter) || s.includes('\n') || s.includes('\r')) {
+      return '"' + s.replaceAll('"', '""') + '"';
+    }
+    return s;
+  }
+
+  function formatDelimited(headers, rows, { delimiter = ',', bom = true, lineEnding = '\r\n' } = {}) {
+    const lines = [headers.map(h => escapeCell(h, delimiter)).join(delimiter)];
+    for (const r of rows) {
+      lines.push(r.map(v => escapeCell(v, delimiter)).join(delimiter));
+    }
+    return (bom ? '\uFEFF' : '') + lines.join(lineEnding);
+  }
+
+  function formatTsv(headers, rows) {
+    const clean = v => String(v ?? '').replace(/\r?\n/g, ' ').replace(/\t/g, ' ');
+    const lines = [headers.map(clean).join('\t')];
+    for (const r of rows) lines.push(r.map(clean).join('\t'));
+    return lines.join('\r\n');
+  }
+
+  function delimiterLabel(d) {
+    if (d === '\t') return 'TSV';
+    if (d === ';') return ';';
+    if (d === '|') return '|';
+    return 'CSV';
+  }
+
+  const SAMPLE_DATA = {
+    en: {
+      leftName: 'orders.csv',
+      rightName: 'members.csv',
+      left: [
+        'order_id,member_id,item,amount,order_date',
+        'ORD-1001,M-101,Pour-over Kettle,68,2026-12-01',
+        'ORD-1002, m-102 ,Ceramic Mug,22,2026-12-02',
+        'ORD-1003,M-103,Coffee Scale,54,2026-12-03',
+        'ORD-1004,M-101,Paper Filters (100),9,2026-12-04',
+        'ORD-1005,m-104,Travel Tumbler,31,2026-12-05',
+        'ORD-1006,M-999,Gift Card,50,2026-12-06',
+        'ORD-1007,M-105,Hand Grinder,89,2026-12-07',
+        'ORD-1008,,Walk-in Espresso,4,2026-12-08'
+      ].join('\n'),
+      right: [
+        'member_id,name,tier,city,email',
+        'M-101,Elena Park,Gold,Seattle,elena@example.org',
+        'M-102,Marcus Chen,Silver,Austin,marcus@example.org',
+        'M-103,Priya Nair,Standard,Boston,priya@example.org',
+        'M-104,Tomasz Nowak,Gold,Chicago,tomasz@example.org',
+        'M-105,Hana Sato,Standard,Portland,hana@example.org',
+        'M-200,Owen Brooks,Silver,Denver,owen@example.org'
+      ].join('\n')
+    },
+    'zh-TW': {
+      leftName: '訂單明細.csv',
+      rightName: '會員名單.csv',
+      left: [
+        '訂單編號,會員編號,商品名稱,金額,訂單日期',
+        'ORD-1001,M-101,手沖細口壺,1680,2026-12-01',
+        'ORD-1002, m-102 ,霧面馬克杯,420,2026-12-02',
+        'ORD-1003,M-103,咖啡電子秤,1290,2026-12-03',
+        'ORD-1004,M-101,V60 濾紙 100 入,165,2026-12-04',
+        'ORD-1005,m-104,雙層隨行杯,780,2026-12-05',
+        'ORD-1006,M-999,電子禮券,1000,2026-12-06',
+        'ORD-1007,M-105,手搖磨豆機,2450,2026-12-07',
+        'ORD-1008,,現場外帶美式,95,2026-12-08'
+      ].join('\n'),
+      right: [
+        '會員編號,姓名,會員等級,城市,Email',
+        'M-101,王小明,金卡,台北市,ming@example.org',
+        'M-102,林怡君,銀卡,台中市,yichun@example.org',
+        'M-103,陳志豪,一般,高雄市,chihao@example.org',
+        'M-104,張雅婷,金卡,新竹市,yating@example.org',
+        'M-105,李建宏,一般,台南市,chienhung@example.org',
+        'M-200,黃品妍,銀卡,新北市,pinyen@example.org'
+      ].join('\n')
+    }
+  };
+
+  return {
+    stripBom,
+    decodeCsvBytes,
+    detectDelimiter,
+    parseDelimited,
+    tableFromParsed,
+    normalizeKey,
+    guessKeyPair,
+    buildJoinColumns,
+    joinTables,
+    escapeCell,
+    formatDelimited,
+    formatTsv,
+    delimiterLabel,
+    SAMPLE_DATA
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = CsvJoinCore;
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'csv-join.language';
+const PREFS_KEY = 'csv-join.prefs';
+const PREVIEW_STEP = 200;
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+let toastTimer = 0;
+
+function showToast(message, durationMs = 2000) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+const DEFAULT_PREFS = {
+  mode: 'left',
+  diffFilter: 'all',
+  ignoreCase: true,
+  trim: true,
+  matchRule: 'all',
+  includeStatus: false,
+  leftHeader: true,
+  rightHeader: true,
+  leftDelim: 'auto',
+  rightDelim: 'auto'
+};
+
+function loadPrefs() {
+  try {
+    const raw = localStorage.getItem('archive:csv-join:v001:' + PREFS_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...DEFAULT_PREFS };
+    return {
+      mode: ['left', 'inner', 'right', 'diff'].includes(parsed.mode) ? parsed.mode : 'left',
+      diffFilter: ['all', 'left', 'right'].includes(parsed.diffFilter) ? parsed.diffFilter : 'all',
+      ignoreCase: typeof parsed.ignoreCase === 'boolean' ? parsed.ignoreCase : true,
+      trim: typeof parsed.trim === 'boolean' ? parsed.trim : true,
+      matchRule: parsed.matchRule === 'first' ? 'first' : 'all',
+      includeStatus: typeof parsed.includeStatus === 'boolean' ? parsed.includeStatus : false,
+      leftHeader: typeof parsed.leftHeader === 'boolean' ? parsed.leftHeader : true,
+      rightHeader: typeof parsed.rightHeader === 'boolean' ? parsed.rightHeader : true,
+      leftDelim: ['auto', ',', '\t', ';'].includes(parsed.leftDelim) ? parsed.leftDelim : 'auto',
+      rightDelim: ['auto', ',', '\t', ';'].includes(parsed.rightDelim) ? parsed.rightDelim : 'auto'
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem('archive:csv-join:v001:' + PREFS_KEY, JSON.stringify(prefs));
+  } catch {}
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:csv-join:v001:' + LANG_KEY)); } catch {}
+const prefs = loadPrefs();
+
+const state = {
+  leftName: '',
+  rightName: '',
+  leftEnc: '',
+  rightEnc: '',
+  leftTable: { headers: [], rows: [], colCount: 0, rowCount: 0 },
+  rightTable: { headers: [], rows: [], colCount: 0, rowCount: 0 },
+  leftDelimDetected: ',',
+  rightDelimDetected: ',',
+  leftKeyIdx: 0,
+  rightKeyIdx: 0,
+  leftCollapsed: false,
+  rightCollapsed: false,
+  hiddenColIds: new Set(),
+  searchQuery: '',
+  showLimit: PREVIEW_STEP,
+  joined: { columns: [], rows: [], rowMeta: [], stats: null },
+  filteredIndices: [],
+  undoSnapshot: null,
+  lastHeaderSig: ''
+};
+
+// Keep version.js strictly 'v001', show 'v001 · Beta' in header UI.
+el('version').textContent = RELEASE + ' · Beta';
+
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tr(key, vars = null) {
+  const code = currentLang();
+  const dict = messages[code] || messages.en;
+  let s = dict[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', String(v));
+  }
+  return s;
+}
+
+// Guard used by site.js so an installed app never reloads over active tables.
+function hasUserData() {
+  return Boolean(el('leftInput').value.trim() || el('rightInput').value.trim());
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle || messages.en.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    node.textContent = t[key] ?? messages.en[key] ?? node.textContent;
+  }
+  el('leftInput').placeholder = tr('pastePlaceholder');
+  el('rightInput').placeholder = tr('pastePlaceholder');
+  el('searchInput').placeholder = tr('searchPlaceholder');
+  el('leftToggle').textContent = tr(state.leftCollapsed ? 'expand' : 'collapse');
+  el('rightToggle').textContent = tr(state.rightCollapsed ? 'expand' : 'collapse');
+  updateModeTitles();
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'csv-join', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderTableMeta();
+  renderEncBadges();
+  recomputeJoin(false);
+}
+
+function updateModeTitles() {
+  el('modeLeft').title = tr('modeLeftTip');
+  el('modeInner').title = tr('modeInnerTip');
+  el('modeRight').title = tr('modeRightTip');
+  el('modeDiff').title = tr('modeDiffTip');
+}
+
+function syncPrefsToUi() {
+  el('optIgnoreCase').checked = prefs.ignoreCase;
+  el('optTrim').checked = prefs.trim;
+  el('optStatus').checked = prefs.includeStatus;
+  el('optRule').value = prefs.matchRule;
+  el('leftHeader').checked = prefs.leftHeader;
+  el('rightHeader').checked = prefs.rightHeader;
+  el('leftDelim').value = prefs.leftDelim;
+  el('rightDelim').value = prefs.rightDelim;
+
+  for (const btn of document.querySelectorAll('.mode-btn')) {
+    const active = btn.dataset.mode === prefs.mode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+  el('diffPills').hidden = prefs.mode !== 'diff';
+  for (const btn of document.querySelectorAll('.pill-btn')) {
+    const active = btn.dataset.diff === prefs.diffFilter;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+}
+
+function renderEncBadges() {
+  const showEnc = (node, enc) => {
+    if (enc) {
+      node.textContent = tr('encodingNote', { enc });
+      node.hidden = false;
+    } else {
+      node.hidden = true;
+    }
+  };
+  showEnc(el('leftEnc'), state.leftEnc);
+  showEnc(el('rightEnc'), state.rightEnc);
+}
+
+function renderTableMeta() {
+  const fmt = (tbl, delim, name) => {
+    if (!tbl.colCount) return tr('emptyTable');
+    const summary = tr('rowColSummary', { rows: tbl.rowCount.toLocaleString(), cols: tbl.colCount });
+    const dLabel = CsvJoinCore.delimiterLabel(delim);
+    return name ? `${name} · ${summary} · ${dLabel}` : `${summary} · ${dLabel}`;
+  };
+  el('leftMeta').textContent = fmt(state.leftTable, state.leftDelimDetected, state.leftName);
+  el('rightMeta').textContent = fmt(state.rightTable, state.rightDelimDetected, state.rightName);
+}
+
+function fillKeySelect(selectEl, headers, selectedIdx) {
+  selectEl.innerHTML = '';
+  if (!headers.length) {
+    const opt = new Option('—', '0');
+    selectEl.add(opt);
+    selectEl.disabled = true;
+    return 0;
+  }
+  selectEl.disabled = false;
+  headers.forEach((h, idx) => selectEl.add(new Option(h, String(idx))));
+  const clamped = Math.max(0, Math.min(selectedIdx, headers.length - 1));
+  selectEl.value = String(clamped);
+  return clamped;
+}
+
+function parseInputs(autoGuessKeys = false) {
+  const leftText = el('leftInput').value;
+  const rightText = el('rightInput').value;
+
+  const pLeft = CsvJoinCore.parseDelimited(leftText, prefs.leftDelim);
+  const pRight = CsvJoinCore.parseDelimited(rightText, prefs.rightDelim);
+
+  const prevLeftHeaders = state.leftTable.headers;
+  const prevRightHeaders = state.rightTable.headers;
+
+  state.leftDelimDetected = pLeft.delimiter;
+  state.rightDelimDetected = pRight.delimiter;
+  state.leftTable = CsvJoinCore.tableFromParsed(pLeft.rows, prefs.leftHeader);
+  state.rightTable = CsvJoinCore.tableFromParsed(pRight.rows, prefs.rightHeader);
+
+  const headersChanged =
+    prevLeftHeaders.join('\0') !== state.leftTable.headers.join('\0') ||
+    prevRightHeaders.join('\0') !== state.rightTable.headers.join('\0');
+
+  if (autoGuessKeys || headersChanged) {
+    const guess = CsvJoinCore.guessKeyPair(state.leftTable.headers, state.rightTable.headers);
+    if (autoGuessKeys || !prevLeftHeaders.length || !prevRightHeaders.length) {
+      state.leftKeyIdx = guess.leftKeyIdx;
+      state.rightKeyIdx = guess.rightKeyIdx;
+    } else {
+      // Try preserving previous column name if it still exists
+      const prevL = prevLeftHeaders[state.leftKeyIdx];
+      const prevR = prevRightHeaders[state.rightKeyIdx];
+      const newL = state.leftTable.headers.indexOf(prevL);
+      const newR = state.rightTable.headers.indexOf(prevR);
+      state.leftKeyIdx = newL !== -1 ? newL : guess.leftKeyIdx;
+      state.rightKeyIdx = newR !== -1 ? newR : guess.rightKeyIdx;
+    }
+  }
+
+  state.leftKeyIdx = fillKeySelect(el('leftKey'), state.leftTable.headers, state.leftKeyIdx);
+  state.rightKeyIdx = fillKeySelect(el('rightKey'), state.rightTable.headers, state.rightKeyIdx);
+  renderTableMeta();
+  recomputeJoin(true);
+}
+
+function getVisibleColumns() {
+  return state.joined.columns.filter(c => !state.hiddenColIds.has(c.id));
+}
+
+function recomputeJoin(resetLimit = false) {
+  if (resetLimit) state.showLimit = PREVIEW_STEP;
+  const res = CsvJoinCore.joinTables(state.leftTable, state.rightTable, {
+    leftKeyIdx: state.leftKeyIdx,
+    rightKeyIdx: state.rightKeyIdx,
+    mode: prefs.mode,
+    diffFilter: prefs.diffFilter,
+    ignoreCase: prefs.ignoreCase,
+    trim: prefs.trim,
+    matchRule: prefs.matchRule,
+    includeStatus: prefs.includeStatus,
+    rightSuffix: tr('rightSuffix'),
+    statusLabel: tr('statusColName'),
+    statusLabels: {
+      matched: tr('statusMatched'),
+      left: tr('statusLeftOnly'),
+      right: tr('statusRightOnly')
+    }
+  });
+  state.joined = res;
+
+  // Reset hidden columns only when column IDs structurally change
+  const sig = res.columns.map(c => c.id + ':' + c.label).join('|');
+  if (sig !== state.lastHeaderSig) {
+    const valid = new Set(res.columns.map(c => c.id));
+    for (const id of [...state.hiddenColIds]) {
+      if (!valid.has(id)) state.hiddenColIds.delete(id);
+    }
+    state.lastHeaderSig = sig;
+    renderColPicker();
+  } else {
+    updateColPickerSummary();
+  }
+
+  applyFilterAndRender();
+}
+
+function renderColPicker() {
+  const list = el('colList');
+  list.innerHTML = '';
+  for (const col of state.joined.columns) {
+    const label = document.createElement('label');
+    label.className = 'col-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !state.hiddenColIds.has(col.id);
+    cb.onchange = () => {
+      if (cb.checked) state.hiddenColIds.delete(col.id);
+      else state.hiddenColIds.add(col.id);
+      updateColPickerSummary();
+      renderPreviewTable();
+      updateActionButtons();
+    };
+    const dot = document.createElement('span');
+    dot.className = 'col-dot src-' + col.source;
+    const text = document.createElement('span');
+    text.textContent = col.label;
+    label.append(cb, dot, text);
+    list.append(label);
+  }
+  updateColPickerSummary();
+}
+
+function updateColPickerSummary() {
+  const total = state.joined.columns.length;
+  const on = total - state.joined.columns.filter(c => state.hiddenColIds.has(c.id)).length;
+  el('colPickerSummary').textContent = tr('columnsBtn', { on, total });
+  el('colPicker').hidden = total === 0;
+}
+
+function updateStatsAndNotices() {
+  const s = state.joined.stats || {
+    leftRows: 0, rightRows: 0, resultRows: 0, matchedRows: 0,
+    matchedLeftDistinct: 0, leftOnlyRows: 0, rightOnlyRows: 0,
+    dupLeftKeys: 0, dupRightKeys: 0, emptyLeftKeys: 0, emptyRightKeys: 0, matchRate: 0
+  };
+  el('statResult').textContent = s.resultRows.toLocaleString();
+  el('statMatched').textContent = s.matchedRows.toLocaleString();
+  el('statLeftOnly').textContent = s.leftOnlyRows.toLocaleString();
+  el('statRightOnly').textContent = s.rightOnlyRows.toLocaleString();
+  el('statRate').textContent = s.matchRate.toFixed(1) + '%';
+
+  const totalBar = s.matchedLeftDistinct + s.leftOnlyRows + s.rightOnlyRows;
+  if (totalBar > 0) {
+    el('barMatched').style.width = ((s.matchedLeftDistinct / totalBar) * 100).toFixed(2) + '%';
+    el('barLeft').style.width = ((s.leftOnlyRows / totalBar) * 100).toFixed(2) + '%';
+    el('barRight').style.width = ((s.rightOnlyRows / totalBar) * 100).toFixed(2) + '%';
+  } else {
+    el('barMatched').style.width = '0%';
+    el('barLeft').style.width = '0%';
+    el('barRight').style.width = '0%';
+  }
+
+  const notices = el('notices');
+  notices.innerHTML = '';
+  if (s.dupLeftKeys > 0 || s.dupRightKeys > 0) {
+    const pill = document.createElement('span');
+    pill.className = 'notice-pill';
+    pill.textContent = tr('dupWarn', { a: s.dupLeftKeys, b: s.dupRightKeys });
+    notices.append(pill);
+  }
+  if (s.emptyLeftKeys > 0 || s.emptyRightKeys > 0) {
+    const pill = document.createElement('span');
+    pill.className = 'notice-pill';
+    pill.textContent = tr('emptyKeyWarn', { a: s.emptyLeftKeys, b: s.emptyRightKeys });
+    notices.append(pill);
+  }
+  notices.hidden = notices.children.length === 0;
+}
+
+function applyFilterAndRender() {
+  const q = state.searchQuery.trim().toLowerCase();
+  const rows = state.joined.rows;
+  const indices = [];
+  if (!q) {
+    for (let i = 0; i < rows.length; i++) indices.push(i);
+  } else {
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      for (let c = 0; c < r.length; c++) {
+        if (String(r[c] ?? '').toLowerCase().includes(q)) {
+          indices.push(i);
+          break;
+        }
+      }
+    }
+  }
+  state.filteredIndices = indices;
+  updateStatsAndNotices();
+  renderPreviewTable();
+  updateActionButtons();
+}
+
+function updateActionButtons() {
+  const visCols = getVisibleColumns();
+  const canOutput = state.filteredIndices.length > 0 && visCols.length > 0;
+  el('btnCopy').disabled = !canOutput;
+  el('btnExport').disabled = !canOutput;
+  el('btnSwap').disabled = !hasUserData();
+  el('btnClear').disabled = !hasUserData();
+  el('btnUndo').hidden = !state.undoSnapshot;
+}
+
+function renderPreviewTable() {
+  const hasInputs = state.leftTable.colCount > 0 && state.rightTable.colCount > 0;
+  const visCols = getVisibleColumns();
+  const visIndexes = state.joined.columns
+    .map((c, idx) => (state.hiddenColIds.has(c.id) ? -1 : idx))
+    .filter(idx => idx !== -1);
+  const total = state.filteredIndices.length;
+
+  const emptyState = el('emptyState');
+  const table = el('resultTable');
+  const pager = el('pager');
+  const showingLabel = el('showingLabel');
+
+  if (!hasInputs || total === 0 || visCols.length === 0) {
+    table.hidden = true;
+    pager.hidden = true;
+    emptyState.hidden = false;
+    el('btnEmptySample').hidden = hasInputs;
+    el('emptyMessage').textContent = hasInputs ? tr('noMatchRows') : tr('emptyPreviewPrompt');
+    showingLabel.textContent = hasInputs ? tr('showingRows', { shown: 0, total: 0 }) : '';
+    return;
+  }
+
+  emptyState.hidden = true;
+  table.hidden = false;
+
+  const shown = Math.min(total, state.showLimit);
+  showingLabel.textContent = tr('showingRows', { shown: shown.toLocaleString(), total: total.toLocaleString() });
+
+  const thead = el('resultHead');
+  thead.innerHTML = '';
+  const headTr = document.createElement('tr');
+  const numTh = document.createElement('th');
+  numTh.className = 'row-num-col';
+  numTh.textContent = '#';
+  headTr.append(numTh);
+  for (const col of visCols) {
+    const th = document.createElement('th');
+    th.className = 'src-' + col.source;
+    th.textContent = col.label;
+    headTr.append(th);
+  }
+  thead.append(headTr);
+
+  const tbody = el('resultBody');
+  const frag = document.createDocumentFragment();
+  const allRows = state.joined.rows;
+  const allMeta = state.joined.rowMeta;
+
+  for (let p = 0; p < shown; p++) {
+    const rowIdx = state.filteredIndices[p];
+    const row = allRows[rowIdx];
+    const meta = allMeta[rowIdx];
+    const trNode = document.createElement('tr');
+    trNode.className = 'meta-' + meta;
+
+    const numTd = document.createElement('td');
+    numTd.className = 'row-num';
+    numTd.textContent = String(p + 1);
+    trNode.append(numTd);
+
+    for (let k = 0; k < visIndexes.length; k++) {
+      const col = visCols[k];
+      const td = document.createElement('td');
+      const val = row[visIndexes[k]] ?? '';
+      if (col.source === 'status') {
+        const tag = document.createElement('span');
+        tag.className = 'status-tag ' + meta;
+        tag.textContent = val;
+        td.append(tag);
+      } else {
+        td.textContent = val;
+      }
+      trNode.append(td);
+    }
+    frag.append(trNode);
+  }
+  tbody.innerHTML = '';
+  tbody.append(frag);
+
+  if (total > shown) {
+    pager.hidden = false;
+    el('pagerInfo').textContent = tr('showingRows', { shown: shown.toLocaleString(), total: total.toLocaleString() });
+  } else {
+    pager.hidden = true;
+  }
+}
+
+function getExportMatrix() {
+  const visCols = getVisibleColumns();
+  const visIndexes = state.joined.columns
+    .map((c, idx) => (state.hiddenColIds.has(c.id) ? -1 : idx))
+    .filter(idx => idx !== -1);
+  const headers = visCols.map(c => c.label);
+  const rows = state.filteredIndices.map(rowIdx => {
+    const sourceRow = state.joined.rows[rowIdx];
+    return visIndexes.map(colIdx => sourceRow[colIdx] ?? '');
+  });
+  return { headers, rows };
+}
+
+function copyTextFallback(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  return ok;
+}
+
+async function copyText(text, successMsg, failMsg) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+      return;
+    }
+  } catch {}
+  if (copyTextFallback(text)) showToast(successMsg);
+  else showToast(failMsg);
+}
+
+function saveUndoSnapshot() {
+  state.undoSnapshot = {
+    leftText: el('leftInput').value,
+    rightText: el('rightInput').value,
+    leftName: state.leftName,
+    rightName: state.rightName,
+    leftEnc: state.leftEnc,
+    rightEnc: state.rightEnc,
+    leftKeyIdx: state.leftKeyIdx,
+    rightKeyIdx: state.rightKeyIdx
+  };
+}
+
+function clearUndoOnEdit() {
+  if (state.undoSnapshot && hasUserData()) {
+    state.undoSnapshot = null;
+    updateActionButtons();
+  }
+}
+
+async function handleFileSelect(side, file) {
+  if (!file) return;
+  const lower = (file.name || '').toLowerCase();
+  const binaryExt = /\.(xlsx|xls|xlsm|xlsb|pdf|zip|png|jpe?g|webp|gif|doc|docx|ppt|pptx|sqlite|db)$/i;
+  if (binaryExt.test(lower)) {
+    showToast(tr('unsupportedFile'));
+    return;
+  }
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const { text, encoding } = CsvJoinCore.decodeCsvBytes(buf);
+    const isLeft = side === 'left';
+    el(isLeft ? 'leftInput' : 'rightInput').value = text;
+    if (isLeft) { state.leftName = file.name; state.leftEnc = encoding; }
+    else { state.rightName = file.name; state.rightEnc = encoding; }
+    state.undoSnapshot = null;
+    renderEncBadges();
+    parseInputs(true);
+  } catch {
+    showToast(tr('unsupportedFile'));
+  }
+}
+
+function wireDropZone(side) {
+  const isLeft = side === 'left';
+  const wrap = el(isLeft ? 'leftDrop' : 'rightDrop');
+  const fileInput = el(isLeft ? 'leftFile' : 'rightFile');
+  el(isLeft ? 'leftPick' : 'rightPick').onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    handleFileSelect(side, file);
+  };
+  const stop = e => { e.preventDefault(); e.stopPropagation(); };
+  wrap.addEventListener('dragenter', e => { stop(e); wrap.classList.add('is-dragover'); });
+  wrap.addEventListener('dragover', e => { stop(e); wrap.classList.add('is-dragover'); });
+  wrap.addEventListener('dragleave', e => {
+    stop(e);
+    if (!wrap.contains(e.relatedTarget)) wrap.classList.remove('is-dragover');
+  });
+  wrap.addEventListener('drop', e => {
+    stop(e);
+    wrap.classList.remove('is-dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFileSelect(side, file);
+  });
+}
+
+function loadSample() {
+  const lang = currentLang() === 'zh-TW' ? 'zh-TW' : 'en';
+  const sample = CsvJoinCore.SAMPLE_DATA[lang];
+  el('leftInput').value = sample.left;
+  el('rightInput').value = sample.right;
+  state.leftName = sample.leftName;
+  state.rightName = sample.rightName;
+  state.leftEnc = 'UTF-8';
+  state.rightEnc = 'UTF-8';
+  state.undoSnapshot = null;
+  prefs.leftHeader = true;
+  prefs.rightHeader = true;
+  prefs.leftDelim = 'auto';
+  prefs.rightDelim = 'auto';
+  syncPrefsToUi();
+  savePrefs();
+  renderEncBadges();
+  parseInputs(true);
+  showToast(tr('sampleLoaded'));
+}
+
+// Event Wiring
+let inputTimer = 0;
+function scheduleParse(side) {
+  clearTimeout(inputTimer);
+  if (side === 'left') { state.leftName = ''; state.leftEnc = ''; }
+  else { state.rightName = ''; state.rightEnc = ''; }
+  renderEncBadges();
+  clearUndoOnEdit();
+  inputTimer = setTimeout(() => parseInputs(false), 120);
+}
+
+el('leftInput').addEventListener('input', () => scheduleParse('left'));
+el('rightInput').addEventListener('input', () => scheduleParse('right'));
+el('leftDelim').addEventListener('change', () => { prefs.leftDelim = el('leftDelim').value; savePrefs(); parseInputs(false); });
+el('rightDelim').addEventListener('change', () => { prefs.rightDelim = el('rightDelim').value; savePrefs(); parseInputs(false); });
+el('leftHeader').addEventListener('change', () => { prefs.leftHeader = el('leftHeader').checked; savePrefs(); parseInputs(true); });
+el('rightHeader').addEventListener('change', () => { prefs.rightHeader = el('rightHeader').checked; savePrefs(); parseInputs(true); });
+el('leftKey').addEventListener('change', () => { state.leftKeyIdx = Number(el('leftKey').value) || 0; recomputeJoin(true); });
+el('rightKey').addEventListener('change', () => { state.rightKeyIdx = Number(el('rightKey').value) || 0; recomputeJoin(true); });
+
+el('leftToggle').onclick = () => {
+  state.leftCollapsed = !state.leftCollapsed;
+  el('leftBody').hidden = state.leftCollapsed;
+  el('leftToggle').setAttribute('aria-expanded', String(!state.leftCollapsed));
+  el('leftToggle').textContent = tr(state.leftCollapsed ? 'expand' : 'collapse');
+};
+el('rightToggle').onclick = () => {
+  state.rightCollapsed = !state.rightCollapsed;
+  el('rightBody').hidden = state.rightCollapsed;
+  el('rightToggle').setAttribute('aria-expanded', String(!state.rightCollapsed));
+  el('rightToggle').textContent = tr(state.rightCollapsed ? 'expand' : 'collapse');
+};
+
+for (const btn of document.querySelectorAll('.mode-btn')) {
+  btn.onclick = () => {
+    prefs.mode = btn.dataset.mode;
+    syncPrefsToUi();
+    savePrefs();
+    recomputeJoin(true);
+  };
+}
+
+for (const btn of document.querySelectorAll('.pill-btn')) {
+  btn.onclick = () => {
+    prefs.diffFilter = btn.dataset.diff;
+    syncPrefsToUi();
+    savePrefs();
+    recomputeJoin(true);
+  };
+}
+
+el('optIgnoreCase').onchange = () => { prefs.ignoreCase = el('optIgnoreCase').checked; savePrefs(); recomputeJoin(true); };
+el('optTrim').onchange = () => { prefs.trim = el('optTrim').checked; savePrefs(); recomputeJoin(true); };
+el('optStatus').onchange = () => { prefs.includeStatus = el('optStatus').checked; savePrefs(); recomputeJoin(false); };
+el('optRule').onchange = () => { prefs.matchRule = el('optRule').value; savePrefs(); recomputeJoin(true); };
+
+el('searchInput').addEventListener('input', () => {
+  state.searchQuery = el('searchInput').value;
+  state.showLimit = PREVIEW_STEP;
+  applyFilterAndRender();
+});
+
+el('colAll').onclick = () => {
+  state.hiddenColIds.clear();
+  renderColPicker();
+  renderPreviewTable();
+  updateActionButtons();
+};
+el('colNone').onclick = () => {
+  state.hiddenColIds = new Set(state.joined.columns.map(c => c.id));
+  renderColPicker();
+  renderPreviewTable();
+  updateActionButtons();
+};
+
+el('btnSample').onclick = loadSample;
+el('btnEmptySample').onclick = loadSample;
+
+el('btnSwap').onclick = () => {
+  const tmpText = el('leftInput').value;
+  el('leftInput').value = el('rightInput').value;
+  el('rightInput').value = tmpText;
+
+  [state.leftName, state.rightName] = [state.rightName, state.leftName];
+  [state.leftEnc, state.rightEnc] = [state.rightEnc, state.leftEnc];
+  [state.leftKeyIdx, state.rightKeyIdx] = [state.rightKeyIdx, state.leftKeyIdx];
+  [prefs.leftHeader, prefs.rightHeader] = [prefs.rightHeader, prefs.leftHeader];
+  [prefs.leftDelim, prefs.rightDelim] = [prefs.rightDelim, prefs.leftDelim];
+
+  syncPrefsToUi();
+  savePrefs();
+  renderEncBadges();
+  parseInputs(false);
+  showToast(tr('swappedToast'));
+};
+
+el('btnClear').onclick = () => {
+  if (!hasUserData()) return;
+  saveUndoSnapshot();
+  el('leftInput').value = '';
+  el('rightInput').value = '';
+  state.leftName = '';
+  state.rightName = '';
+  state.leftEnc = '';
+  state.rightEnc = '';
+  state.searchQuery = '';
+  el('searchInput').value = '';
+  state.hiddenColIds.clear();
+  renderEncBadges();
+  parseInputs(true);
+  showToast(tr('clearedToast'), 2600);
+};
+
+el('btnUndo').onclick = () => {
+  const snap = state.undoSnapshot;
+  if (!snap) return;
+  el('leftInput').value = snap.leftText;
+  el('rightInput').value = snap.rightText;
+  state.leftName = snap.leftName;
+  state.rightName = snap.rightName;
+  state.leftEnc = snap.leftEnc;
+  state.rightEnc = snap.rightEnc;
+  state.leftKeyIdx = snap.leftKeyIdx;
+  state.rightKeyIdx = snap.rightKeyIdx;
+  state.undoSnapshot = null;
+  renderEncBadges();
+  parseInputs(false);
+  showToast(tr('restoredToast'));
+};
+
+el('btnCopy').onclick = () => {
+  const { headers, rows } = getExportMatrix();
+  if (!headers.length || !rows.length) return;
+  const tsv = CsvJoinCore.formatTsv(headers, rows);
+  copyText(tsv, tr('copiedTsv', { n: rows.length.toLocaleString() }), tr('copyFailed'));
+};
+
+el('btnExport').onclick = () => {
+  const { headers, rows } = getExportMatrix();
+  if (!headers.length || !rows.length) return;
+  const csv = CsvJoinCore.formatDelimited(headers, rows, { delimiter: ',', bom: true, lineEnding: '\r\n' });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.setAttribute('href', url);
+  a.download = `csv-join-${prefs.mode}-${stamp}.csv`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(tr('exportedToast', { n: rows.length.toLocaleString() }));
+};
+
+el('btnMore').onclick = () => {
+  state.showLimit += PREVIEW_STEP;
+  renderPreviewTable();
+};
+el('btnAll').onclick = () => {
+  state.showLimit = state.filteredIndices.length;
+  renderPreviewTable();
+};
+
+// Close column picker when clicking outside
+document.addEventListener('click', e => {
+  const picker = el('colPicker');
+  if (picker && picker.open && !picker.contains(e.target)) {
+    picker.open = false;
+  }
+});
+
+// Share clean tool URL only (R053: inside Help dialog for personal data tools)
+el('btnShareTool').onclick = async () => {
+  const shareUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/csv-join/'
+    : location.origin + location.pathname;
+  await copyText(shareUrl, tr('shareCopied'), tr('copyFailed'));
+};
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:csv-join:v001:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:csv-join:v001:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+wireDropZone('left');
+wireDropZone('right');
+syncPrefsToUi();
+translate();
+parseInputs(true);
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'csv-join-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

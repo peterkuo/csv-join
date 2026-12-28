@@ -349,10 +349,16 @@ function updateStatsAndNotices() {
   el('statRightOnly').textContent = s.rightOnlyRows.toLocaleString();
   el('statRate').textContent = s.matchRate.toFixed(1) + '%';
 
-  const totalBar = s.matchedLeftDistinct + s.leftOnlyRows + s.rightOnlyRows;
+  const right = prefs.mode === 'right';
+  const matched = right ? s.matchedRightDistinct : s.matchedLeftDistinct;
+  const leftOnly = right ? 0 : s.leftOnlyRows;
+  const totalBar = matched + leftOnly + s.rightOnlyRows;
+  const retained = el('retainedB');
+  retained.hidden = !right || !state.rightTable.colCount || !state.leftTable.colCount;
+  retained.textContent = retained.hidden ? '' : tr('retainedB', { n: s.rightRows.toLocaleString() });
   if (totalBar > 0) {
-    el('barMatched').style.width = ((s.matchedLeftDistinct / totalBar) * 100).toFixed(2) + '%';
-    el('barLeft').style.width = ((s.leftOnlyRows / totalBar) * 100).toFixed(2) + '%';
+    el('barMatched').style.width = ((matched / totalBar) * 100).toFixed(2) + '%';
+    el('barLeft').style.width = ((leftOnly / totalBar) * 100).toFixed(2) + '%';
     el('barRight').style.width = ((s.rightOnlyRows / totalBar) * 100).toFixed(2) + '%';
   } else {
     el('barMatched').style.width = '0%';

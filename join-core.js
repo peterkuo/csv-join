@@ -314,7 +314,7 @@ const CsvJoinCore = (() => {
         if (col.source === 'status') {
           out[c] = statusLabels[meta] || meta;
         } else if (col.source === 'key') {
-          out[c] = lRow ? lRow[col.index] : fallbackKey;
+          out[c] = mode === 'right' && rRow ? rRow[rightKeyIdx] : lRow ? lRow[col.index] : fallbackKey;
         } else if (col.source === 'left') {
           out[c] = lRow ? lRow[col.index] : emptyLeftArr[col.index];
         } else {
@@ -329,6 +329,8 @@ const CsvJoinCore = (() => {
     let matchedOutputRows = 0;
     let rightOnlyOutputRows = 0;
 
+    // Right joins preserve each row of B, even when only the first A match is requested.
+    const leftIndex = new Map();
     // Pass 1: iterate Left rows
     for (let i = 0; i < left.rows.length; i++) {
       const lRow = left.rows[i];
@@ -346,11 +348,17 @@ const CsvJoinCore = (() => {
       const matches = rightIndex.get(k);
       if (matches && matches.length) {
         matchedLeftCount++;
+        if (mode === 'right') {
+          if (!leftIndex.has(k)) leftIndex.set(k, []);
+          const bucket = leftIndex.get(k);
+          if (matchRule === 'all' || !bucket.length) bucket.push(lRow);
+          continue;
+        }
         const selected = matchRule === 'first' ? [matches[0]] : matches;
         for (const rIdx of selected) {
           matchedRightIndices.add(rIdx);
           matchedOutputRows++;
-          if (mode === 'left' || mode === 'inner' || mode === 'right') {
+          if (mode === 'left' || mode === 'inner') {
             rows.push(makeRow(lRow, right.rows[rIdx], 'matched'));
             rowMeta.push('matched');
           }
@@ -371,6 +379,18 @@ const CsvJoinCore = (() => {
     // Pass 2: iterate Right rows for unmatched (Right join / Diff)
     let rightOnlyCount = 0;
     for (let j = 0; j < right.rows.length; j++) {
+      if (mode === 'right') {
+        const rRow = right.rows[j];
+        const matches = leftIndex.get(normalizeKey(rRow[rightKeyIdx], normOpts));
+        if (matches) {
+          matchedRightIndices.add(j);
+          for (const hit of matches) {
+            rows.push(makeRow(hit, rRow, 'matched'));
+            rowMeta.push('matched');
+            matchedOutputRows++;
+          }
+        }
+      }
       if (matchedRightIndices.has(j)) continue;
       rightOnlyCount++;
       if (mode === 'right' || (mode === 'diff' && (diffFilter === 'all' || diffFilter === 'right'))) {
@@ -386,8 +406,10 @@ const CsvJoinCore = (() => {
     let dupRightKeys = 0;
     for (const c of rightKeyCounts.values()) if (c > 1) dupRightKeys++;
 
-    const matchRate = left.rowCount > 0
-      ? Math.round((matchedLeftCount / left.rowCount) * 1000) / 10
+    const baseCount = mode === 'right' ? right.rowCount : left.rowCount;
+    const found = mode === 'right' ? matchedRightIndices.size : matchedLeftCount;
+    const matchRate = baseCount > 0
+      ? Math.round((found / baseCount) * 1000) / 10
       : 0;
 
     return {

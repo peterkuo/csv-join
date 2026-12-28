@@ -81,6 +81,7 @@ const _baseEn = {
   "statusMatched": "Matched",
   "statusLeftOnly": "A only",
   "statusRightOnly": "B only",
+  "retainedB": "B rows kept · {n}",
   "statResult": "Result rows",
   "statMatched": "Matched",
   "statLeftOnly": "A only",
@@ -114,7 +115,7 @@ const _baseEn = {
   "helpPrivacyTitle": "Zero-upload privacy",
   "helpPrivacyBody": "Only UI preferences (language and join options) are saved in this browser. Table contents live in memory only and clear when you close or refresh the page.",
   "helpVlookupTitle": "VLOOKUP vs SQL Join",
-  "helpVlookupBody": "“First match (VLOOKUP)” mirrors Excel by taking only the first hit in Table B. “All matches (SQL)” returns every matching combination when keys repeat.",
+  "helpVlookupBody": "“First match (VLOOKUP)” takes the first matching row from B for each A row. Right Join keeps every B row and looks up the first match in A. “All matches (SQL)” returns every matching combination when keys repeat.",
   "rightSuffix": " (B)",
   "collapse": "Collapse",
   "expand": "Expand"
@@ -198,6 +199,7 @@ const _baseZhTW = {
   "statusMatched": "已對中",
   "statusLeftOnly": "僅表 A",
   "statusRightOnly": "僅表 B",
+  "retainedB": "保留 B 表 {n} 列",
   "statResult": "結果筆數",
   "statMatched": "已對中",
   "statLeftOnly": "僅表 A",
@@ -231,7 +233,7 @@ const _baseZhTW = {
   "helpPrivacyTitle": "零上傳與隱私保護",
   "helpPrivacyBody": "本機僅記住語言與合併選項偏好。您貼上或匯入的表格只存在分頁記憶體中，關閉或重新整理即清除。",
   "helpVlookupTitle": "VLOOKUP 與 SQL 合併差異",
-  "helpVlookupBody": "「只取第一筆（VLOOKUP）」與 Excel 行為相同，重複鍵只帶出第一筆對照資料；「全部匹配（SQL）」會列出所有配對組合。",
+  "helpVlookupBody": "「只取第一筆（VLOOKUP）」與 Excel 行為相同，每列只帶出第一筆對照資料。右合併保留 B 表每一列，從 A 表找第一筆；「全部匹配（SQL）」會列出所有配對組合。",
   "rightSuffix": " (B)",
   "collapse": "收合",
   "expand": "展開"
